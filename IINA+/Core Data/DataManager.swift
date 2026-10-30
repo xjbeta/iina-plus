@@ -48,7 +48,7 @@ class DataManager: NSObject {
         defer { updatingBookmarks.remove(id) }
         
         guard let obj = try? context.existingObject(with: id) as? Bookmark else { return }
-        let site = SupportSites(url: obj.url)
+        let site = Site(url: obj.url)
         if site == .unsupported {
             obj.state = LiveState.none.raw
             save()

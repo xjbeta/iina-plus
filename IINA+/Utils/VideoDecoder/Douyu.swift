@@ -335,7 +335,7 @@ struct DouyuInfo: Unmarshaling, LiveInfo {
     var avatar: String
     var isLiving = false
     var cover: String = ""
-    var site: SupportSites = .douyu
+    var site: Site = .douyu
     
     init(object: MarshaledObject) throws {
         title = try object.value(for: "room.room_name")

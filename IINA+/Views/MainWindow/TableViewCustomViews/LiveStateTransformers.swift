@@ -26,7 +26,7 @@ class LiveStateHideTransformer: ValueTransformer {
         guard let s = value as? String else {
             return nil
         }
-        let site = SupportSites(url: s)
+        let site = Site(url: s)
         return site == .bangumi || site == .bilibili
     }
 }

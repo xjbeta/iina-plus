@@ -81,7 +81,7 @@ struct QieTVInfo: Unmarshaling, LiveInfo {
     var avatar: String
     var isLiving = false
     var cover: String = ""
-    var site: SupportSites = .qieTV
+    var site: Site = .qieTV
     
     var roomID: String = ""
     var url: String = ""

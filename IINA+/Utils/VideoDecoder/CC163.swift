@@ -319,7 +319,7 @@ struct CC163Info: Unmarshaling, LiveInfo {
     var cover: String
     var isLiving: Bool
     var ccid: String
-    var site: SupportSites
+    var site: Site
     
     init(object: MarshaledObject) throws {
         site = .cc163
@@ -352,7 +352,7 @@ struct CC163ChannelInfo: Unmarshaling, LiveInfo {
     var avatar: String
     var cover: String
     var isLiving: Bool
-    var site: SupportSites
+    var site: Site
     
     var ccid: Int
     var cid: Int?

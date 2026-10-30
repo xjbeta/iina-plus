@@ -80,7 +80,7 @@ struct YouGetJSON: Unmarshaling, Codable {
         }
     }
 
-    var site: SupportSites = .unsupported
+    var site: Site = .unsupported
 	
 	var mpvDashOptions: [String] {
 		var args = mpvOptions
@@ -144,7 +144,7 @@ struct YouGetJSON: Unmarshaling, Codable {
     init(rawUrl: String) {
         streams = [:]
         self.rawUrl = rawUrl
-        self.site = SupportSites(url: rawUrl)
+        self.site = Site(url: rawUrl)
     }
     
     init(url: String) {

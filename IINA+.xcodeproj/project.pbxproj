@@ -98,7 +98,7 @@
 		0195C0C22E47851E00E8BB36 /* BiliLoginSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0195C0C12E47851E00E8BB36 /* BiliLoginSheetView.swift */; };
 		0195C0C62E48E2FE00E8BB36 /* AboutPrefsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0195C0C52E48E2FE00E8BB36 /* AboutPrefsView.swift */; };
 		0196CB6421214B4200BCD29E /* AdvancedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0196CB6321214B4200BCD29E /* AdvancedViewController.swift */; };
-		0199489E2742852E00C71708 /* SupportSites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0199489D2742852E00C71708 /* SupportSites.swift */; };
+		0199489E2742852E00C71708 /* Site.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0199489D2742852E00C71708 /* Site.swift */; };
 		019948BF2743DF3600C71708 /* ObjMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019948BE2743DF3600C71708 /* ObjMenuItem.swift */; };
 		019F584F2AF1450800235BAE /* JSPlayerURLSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019F584E2AF1450800235BAE /* JSPlayerURLSchemeHandler.swift */; };
 		01AEC8AB20EDFD01001406E8 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01AEC8AA20EDFD01001406E8 /* AppDelegate.swift */; };
@@ -302,7 +302,7 @@
 		0195C0C12E47851E00E8BB36 /* BiliLoginSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliLoginSheetView.swift; sourceTree = "<group>"; };
 		0195C0C52E48E2FE00E8BB36 /* AboutPrefsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutPrefsView.swift; sourceTree = "<group>"; };
 		0196CB6321214B4200BCD29E /* AdvancedViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedViewController.swift; sourceTree = "<group>"; };
-		0199489D2742852E00C71708 /* SupportSites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportSites.swift; sourceTree = "<group>"; };
+		0199489D2742852E00C71708 /* Site.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Site.swift; sourceTree = "<group>"; };
 		019948BE2743DF3600C71708 /* ObjMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjMenuItem.swift; sourceTree = "<group>"; };
 		019F584E2AF1450800235BAE /* JSPlayerURLSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSPlayerURLSchemeHandler.swift; sourceTree = "<group>"; };
 		01AEC8A720EDFD01001406E8 /* IINA+.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "IINA+.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -502,6 +502,14 @@
 			path = MainWindow;
 			sourceTree = "<group>";
 		};
+		014983953094FF7500495A52 /* Site */ = {
+			isa = PBXGroup;
+			children = (
+				0199489D2742852E00C71708 /* Site.swift */,
+			);
+			path = Site;
+			sourceTree = "<group>";
+		};
 		014F53F726D9183F00B9E82A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -570,7 +578,6 @@
 			children = (
 				013CE8DF21854813000271FB /* VideoDecoder.swift */,
 				015C19DB218B0D4F003B2F3A /* VideoGetStructs.swift */,
-				0199489D2742852E00C71708 /* SupportSites.swift */,
 				018F4F692812D95C0045B67C /* CC163.swift */,
 				01892C7727C0CDA400494AFD /* DouYin.swift */,
 				0120FDBE2C725E9800526079 /* DouyinCookiesManager.swift */,
@@ -634,6 +641,7 @@
 				010F0F1220FE1DD100F33553 /* Preferences.swift */,
 				01AEC8B320EDFD02001406E8 /* Info.plist */,
 				01F6C4F2213396B20009672A /* iina+-Bridging-Header.h */,
+				014983953094FF7500495A52 /* Site */,
 			);
 			path = "IINA+";
 			sourceTree = "<group>";
@@ -922,7 +930,7 @@
 				013598982CEC95AE00B3EFC0 /* Bilibili.swift in Sources */,
 				010BEA6C2C4FE2C60061E1DC /* BilibiliDash.swift in Sources */,
 				0196CB6421214B4200BCD29E /* AdvancedViewController.swift in Sources */,
-				0199489E2742852E00C71708 /* SupportSites.swift in Sources */,
+				0199489E2742852E00C71708 /* Site.swift in Sources */,
 				01AEC8AD20EDFD01001406E8 /* MainViewController.swift in Sources */,
 				0155C3972CF481B9004A2042 /* DanmakuWebSocketHandler.swift in Sources */,
 				0155C3982CF481B9004A2042 /* DanmakuWS.swift in Sources */,

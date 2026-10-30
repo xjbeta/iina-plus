@@ -26,7 +26,7 @@ protocol DanmakuSubDelegate {
 @MainActor
 class Danmaku: NSObject {
     var socket: WebSocketClient? = nil
-    var liveSite: SupportSites = .unsupported
+    var liveSite: Site = .unsupported
     var url = ""
     var id = ""
     var delegate: DanmakuDelegate?

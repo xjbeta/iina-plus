@@ -198,7 +198,7 @@ struct DouYinInfo: Unmarshaling, LiveInfo {
     var avatar: String
     var cover: String
     var isLiving: Bool
-    var site = SupportSites.douyin
+    var site = Site.douyin
     
     var roomId: String
     var webRid: String
@@ -262,7 +262,7 @@ struct DouYinEnterData: Unmarshaling {
 		var avatar: String
 		var cover: String
 		var isLiving: Bool
-		var site = SupportSites.douyin
+		var site = Site.douyin
 		
 		var urls: [String: String]
 		var roomId: String
@@ -392,7 +392,7 @@ struct DouYinEnterData2: Unmarshaling, LiveInfo {
 	var avatar: String
 	var cover: String
 	var isLiving: Bool
-	var site = SupportSites.douyin
+	var site = Site.douyin
 	
 	init(object: MarshaledObject) throws {
 		title = "直播已结束"

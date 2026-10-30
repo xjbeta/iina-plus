@@ -16,7 +16,7 @@ protocol LiveInfo: Sendable {
     var cover: String { get }
     var isLiving: Bool { get }
     
-    var site: SupportSites { get }
+    var site: Site { get }
 }
 
 final class VideoTreeNode: Sendable, Hashable {
@@ -25,7 +25,7 @@ final class VideoTreeNode: Sendable, Hashable {
     let children: [VideoTreeNode]
     
     // Common leaf properties
-    let site: SupportSites
+    let site: Site
     let index: Int
     let id: String
     let url: String
@@ -38,7 +38,7 @@ final class VideoTreeNode: Sendable, Hashable {
     let isCollection: Bool
     let longTitle: String
     
-    init(site: SupportSites = .unsupported,
+    init(site: Site = .unsupported,
          index: Int = 0,
          title: String,
          id: String,
@@ -102,7 +102,7 @@ struct BilibiliInfo: Unmarshaling, LiveInfo {
     var isLiving = false
     var cover: String = ""
     
-    var site: SupportSites = .bilibili
+    var site: Site = .bilibili
     
     init() {
     }

@@ -63,7 +63,7 @@ class HttpServer: NSObject {
          return .badRequest(nil)
          }
          
-         let site = SupportSites(url: url)
+         let site = Site(url: url)
          
          switch site {
          case .bilibili, .bangumi:

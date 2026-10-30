@@ -25,7 +25,7 @@ actor VideoDecoder {
     
     
     func bilibiliUrlFormatter(_ url: String) async throws -> String {
-        let site = SupportSites(url: url)
+        let site = Site(url: url)
         
         switch site {
         case .bilibili, .bangumi:
@@ -48,7 +48,7 @@ actor VideoDecoder {
     }
     
     func decodeUrl(_ url: String) async throws -> YouGetJSON {
-        switch SupportSites(url: url) {
+        switch Site(url: url) {
         case .biliLive:
 			try await bilibili.live.decodeUrl(url)
         case .douyu:
@@ -69,7 +69,7 @@ actor VideoDecoder {
     }
     
     func liveInfo(_ url: String, _ checkSupport: Bool = true) async throws -> LiveInfo {
-        let site = SupportSites(url: url)
+        let site = Site(url: url)
         switch site {
         case .biliLive:
 			return try await bilibili.live.liveInfo(url)

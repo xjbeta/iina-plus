@@ -10,7 +10,7 @@ import Cocoa
 
 class JSPlayerURL: NSObject {
 	
-	static func encode(_ url: String, site: SupportSites) -> String {
+	static func encode(_ url: String, site: Site) -> String {
         let key = JSPlayerSchemeName + "://hack.iina-plus.key/webplayer/live.flv"
         
 		guard var uc = URLComponents(string: key),
@@ -27,7 +27,7 @@ class JSPlayerURL: NSObject {
 		return uc.url?.absoluteString ?? key
 	}
 	
-	static func decode(_ url: String) -> (url: String, site: SupportSites) {
+	static func decode(_ url: String) -> (url: String, site: Site) {
 		let uc = URLComponents(string: url)
 
 		var urlStr = ""
@@ -45,6 +45,6 @@ class JSPlayerURL: NSObject {
 			fatalError("JSPlayerURL decode \(url)")
 		}
 
-		return (urlStr, SupportSites(url: urlStr))
+		return (urlStr, Site(url: urlStr))
 	}
 }

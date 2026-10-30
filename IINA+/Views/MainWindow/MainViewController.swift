@@ -466,7 +466,7 @@ class MainViewController: NSViewController {
 			return
 		}
         
-		let jspSupported = SupportSites(url: url).supportWebPlayer()
+		let jspSupported = Site(url: url).supportWebPlayer()
         
         if Preferences.shared.enableFlvjs, jspSupported {
 			await MainActor.run {
@@ -595,7 +595,7 @@ class MainViewController: NSViewController {
 			default:
 				return
 			}
-		} else if SupportSites(url: str) == .douyu,
+		} else if Site(url: str) == .douyu,
 				  url.pathComponents.count > 2,
 				  url.pathComponents[1] == "topic" {
 			
@@ -638,14 +638,14 @@ class MainViewController: NSViewController {
 			}
 			
 
-		} else if SupportSites(url: str) == .huya {
+		} else if Site(url: str) == .huya {
 			let rl = try await videoGet.huya.getHuyaRoomList(url.absoluteString)
 			if rl.list.count == 0 {
 				try await decodeUrl()
 			} else {
 				showSelectVideo("", treeNodes: [VideoTreeNode(title: "", children: rl.list)], currentItem: rl.list.firstIndex(where: { $0.id == rl.current }) ?? 0)
 			}
-		} else if SupportSites(url: str) == .biliLive {
+		} else if Site(url: str) == .biliLive {
 			let list = try await Bilibili.shared.live.getRoomList(url.absoluteString)
 			if list.1.count == 0 || list.1.count == 1 {
 				try await decodeUrl()
@@ -657,7 +657,7 @@ class MainViewController: NSViewController {
 				}
 				showSelectVideo("", treeNodes: [VideoTreeNode(title: "", children: list.1)], currentItem: c)
 			}
-		} else if SupportSites(url: str) == .cc163 {
+		} else if Site(url: str) == .cc163 {
 			let state = try await videoGet.cc163.getCC163State(url.absoluteString)
 			if state.list.count > 1 {
 				let infos = state.list.enumerated().map {
@@ -856,7 +856,7 @@ class MainViewController: NSViewController {
         
 		let sites = dataManager.requestData().map {
 			$0.url
-		}.compactMap(SupportSites.init(url: ))
+		}.compactMap(Site.init(url: ))
             .filter {
                 $0 != .unsupported
             }
@@ -908,7 +908,7 @@ class MainViewController: NSViewController {
 			case 1:
 				f2 = ""
 			default:
-				if let i = item.item as? SupportSites {
+				if let i = item.item as? Site {
 					f2 = i.urlFilterPredicate
 					if i == .bilibili || i == .bangumi {
 						f = ""
@@ -980,7 +980,7 @@ extension MainViewController: NSTableViewDelegate, NSTableViewDataSource {
         switch tableView {
 		case bookmarkTableView:
 			let str = bookmarks[row].url
-			switch SupportSites(url: str) {
+			switch Site(url: str) {
 			case .unsupported:
 				return 23
 			default:
@@ -1001,7 +1001,7 @@ extension MainViewController: NSTableViewDelegate, NSTableViewDataSource {
 		case bookmarkTableView:
 			let data = bookmarks[row]
 			let str = data.url
-			switch SupportSites(url: str) {
+			switch Site(url: str) {
 			case .unsupported:
 				return tableView.makeView(withIdentifier: .liveUrlTableCellView, owner: nil)
 			default:

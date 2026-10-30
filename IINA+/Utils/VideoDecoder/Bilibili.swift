@@ -380,7 +380,7 @@ struct BilibiliUrl {
     init?(url: String) {
         guard url != "",
               let comps = URLComponents(string: url),
-              SupportSites.isBilibiliHost(comps.host),
+              Site.isBilibiliHost(comps.host),
               let uc = URLComponents(string: url) else {
                   return nil
               }

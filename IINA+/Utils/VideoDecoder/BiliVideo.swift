@@ -13,7 +13,7 @@ import Marshal
 actor BiliVideo: SupportSiteProtocol {
     
 	func liveInfo(_ url: String) async throws -> any LiveInfo {
-		let isBangumi = SupportSites(url: url) == .bangumi
+		let isBangumi = Site(url: url) == .bangumi
 		
 		if isBangumi {
             return try await Bilibili.shared.bangumi.liveInfo(url)
@@ -35,7 +35,7 @@ actor BiliVideo: SupportSiteProtocol {
 	
 	func decodeUrl(_ url: String) async throws -> YouGetJSON {
 		var re: YouGetJSON!
-		if SupportSites(url: url) == .bangumi {
+		if Site(url: url) == .bangumi {
             re = try await Bilibili.shared.bangumi.decodeUrl(url)
 		} else {
 			re = try await getBilibili(url)

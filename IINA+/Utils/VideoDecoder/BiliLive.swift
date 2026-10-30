@@ -238,7 +238,7 @@ struct BiliLiveInfo: Unmarshaling, LiveInfo {
     var roomId: Int = -1
     var cover: String = ""
     
-    var site: SupportSites = .biliLive
+    var site: Site = .biliLive
     
     init() {
     }

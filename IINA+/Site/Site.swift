@@ -1,5 +1,5 @@
 //
-//  SupportSites.swift
+//  Site.swift
 //  IINA+
 //
 //  Created by xjbeta on 11/15/21.
@@ -8,7 +8,9 @@
 
 import Cocoa
 
-enum SupportSites {
+/// A website IINA+ supports. The single site identity: URL parsing, bookmarks
+/// and the UI filter all use this one type.
+enum Site {
     case b23
     case biliLive
     case bilibili
@@ -21,86 +23,78 @@ enum SupportSites {
     case local
     case unsupported
 
-    private static let siteHosts: [SupportSites: [String]] = [
-        .b23: [
-            "b23.tv"
-        ],
-        .biliLive: [
-            "live.bilibili.com"
-        ],
-        .bangumi: [
-            "www.bilibili.com",
-            "bilibili.com"
-        ],
-        .bilibili: [
-            "www.bilibili.com",
-            "bilibili.com"
-        ],
-        .douyu: [
-            "www.douyu.com",
-            "douyu.com"
-        ],
-        .huya: [
-            "www.huya.com",
-            "huya.com"
-        ],
-        .cc163: [
-            "cc.163.com",
-            "ds.163.com"
-        ],
-        .douyin: [
-            "live.douyin.com",
-            "www.douyin.com",
-            "douyin.com"
-        ],
-        .qieTV: [
-            "www.qie.tv",
-            "qie.tv",
-            "live.qq.com"
-        ]
+    /// Hosts that identify a site on their own. Matching is by suffix, so
+    /// `v.douyu.com` and `www.douyu.com` share one entry. Order matters: the
+    /// first match wins, so a specific host goes before its parent domain.
+    ///
+    /// `bilibili.com` is deliberately absent. It serves both video and bangumi
+    /// pages, so the host cannot decide; the path does (see `BilibiliUrl`).
+    private static let hostRules: [(host: String, site: Site)] = [
+        ("live.bilibili.com", .biliLive),
+        ("live.douyin.com", .douyin),
+        ("live.qq.com", .qieTV),
+        ("b23.tv", .b23),
+        ("douyu.com", .douyu),
+        ("huya.com", .huya),
+        ("cc.163.com", .cc163),
+        ("ds.163.com", .cc163),
+        ("douyin.com", .douyin),
+        ("qie.tv", .qieTV),
     ]
 
-    var hosts: [String] {
-        SupportSites.siteHosts[self] ?? []
-    }
+    /// Tokens for the bookmark filter. Bilibili and bangumi filter by path.
+    private static let filterTokens: [Site: [String]] = [
+        .b23: ["b23.tv"],
+        .biliLive: ["live.bilibili.com"],
+        .douyu: ["douyu.com"],
+        .huya: ["huya.com"],
+        .cc163: ["cc.163.com", "ds.163.com"],
+        .douyin: ["live.douyin.com"],
+        .qieTV: ["qie.tv"],
+    ]
 
     init(url: String) {
         guard url != "",
-              var comps = URLComponents(string: url),
-              let host = comps.host else {
+              let comps = URLComponents(string: url),
+              let rawHost = comps.host else {
+            self = .unsupported
+            return
+        }
+        let host = Site.normalizedHost(rawHost)
+        guard !host.isEmpty else {
             self = .unsupported
             return
         }
 
-        comps.host = SupportSites.canonicalHost(host)
+        let path = comps.path.split(separator: "/").map(String.init)
 
-        let normalizedURL = comps.url?.absoluteString ?? url
-        let normalizedHost = comps.host ?? host
-
-        if normalizedHost == "www.douyin.com" {
-            let pathParts = comps.path.split(separator: "/").map(String.init)
-            guard pathParts.count >= 2,
-                  pathParts[0] == "live",
-                  let rid = Int(pathParts[1]) else {
+        // Douyin keeps live rooms on a path of its main host.
+        if host == "live.douyin.com" {
+            self = path.first.flatMap(Int.init) == nil ? .unsupported : .douyin
+            return
+        }
+        if host == "douyin.com" || host.hasSuffix(".douyin.com") {
+            guard path.count >= 2, path[0] == "live", Int(path[1]) != nil else {
                 self = .unsupported
                 return
             }
-            self = .init(url: "https://live.douyin.com/\(rid)")
+            self = .douyin
             return
         }
 
-        if let bUrl = BilibiliUrl(url: normalizedURL) {
+        if let bUrl = BilibiliUrl(url: url) {
             switch bUrl.urlType {
             case .video:
                 self = .bilibili
             case .bangumi:
                 self = .bangumi
-            default:
+            case .unknown:
                 self = .unsupported
             }
-        } else {
-            self = SupportSites(host: normalizedHost) ?? .unsupported
+            return
         }
+
+        self = Site(host: host) ?? .unsupported
 	}
 
 	var siteName: String {
@@ -140,7 +134,7 @@ enum SupportSites {
 		case .bangumi:
 			return "url CONTAINS 'bilibili.com/bangumi/'"
 		default:
-			let tokens = hosts
+			let tokens = Site.filterTokens[self] ?? []
 			if tokens.isEmpty {
 				return ""
 			} else if tokens.count == 1 {
@@ -151,21 +145,36 @@ enum SupportSites {
 		}
 	}
 
-	static func canonicalHost(_ host: String) -> String {
-		SupportSites.siteHosts.first(where: { $0.value.contains(host) })?.value.first ?? host
-	}
+    /// Lowercased, without a trailing dot. `www.` is kept: suffix matching
+    /// makes it irrelevant, and rewriting a host would hide the real one.
+    private static func normalizedHost(_ host: String) -> String {
+        var host = host.lowercased()
+        if host.hasSuffix(".") {
+            host.removeLast()
+        }
+        return host
+    }
 
+    /// `host` is the domain itself or a subdomain of it.
+    private static func matches(_ host: String, _ domain: String) -> Bool {
+        host == domain || host.hasSuffix("." + domain)
+    }
+
+    /// Resolves a host to the site that owns it. Hosts shared by several sites
+    /// (bilibili video and bangumi) have no answer here; use `init(url:)`.
     init?(host: String) {
-        let normalizedHost = SupportSites.canonicalHost(host)
-        guard let site = SupportSites.siteHosts.first(where: { $0.value.contains(normalizedHost) })?.key else {
+        let host = Site.normalizedHost(host)
+        guard let rule = Site.hostRules.first(where: {
+            Site.matches(host, $0.host)
+        }) else {
             return nil
         }
-        self = site
+        self = rule.site
     }
 
     static func isBilibiliHost(_ host: String?) -> Bool {
 		guard let host else { return false }
-		return SupportSites.siteHosts[.bilibili]?.contains(host) == true || SupportSites.siteHosts[.bangumi]?.contains(host) == true
+        return Site.matches(Site.normalizedHost(host), "bilibili.com")
     }
 }
 

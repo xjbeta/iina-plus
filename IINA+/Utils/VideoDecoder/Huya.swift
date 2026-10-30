@@ -140,6 +140,6 @@ extension HuyaStream {
 }
 
 extension HuyaStream.GameLiveInfo: LiveInfo {
-	var site: SupportSites { .huya }
+	var site: Site { .huya }
 }
 

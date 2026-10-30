@@ -51,7 +51,7 @@ protocol DanmakuWSDelegate {
 
 struct DanmakuWS {
     var id: String
-    var site: SupportSites
+    var site: Site
     var url: String
     var contextName: String
     var version = 0
