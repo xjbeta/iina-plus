@@ -8,7 +8,6 @@
 
 import Cocoa
 import Marshal
-import Alamofire
 import SDWebImage
 
 extension Danmaku {
@@ -99,7 +98,7 @@ extension Danmaku {
 	
 	func bililiveRid(_ roomID: String) async throws -> String {
 		let url = "https://api.live.bilibili.com/room/v1/Room/get_info?room_id=\(roomID)"
-		let data = try await AF.request(url).serializingData().value
+		let data = try await Net.get(url, site: .bilibili).data
 		let json = try JSONParser.JSONObjectWithData(data)
 		let id: Int = try json.value(for: "data.room_id")
 		return "\(id)"
@@ -110,7 +109,7 @@ extension Danmaku {
         let param = try await Bilibili.shared.wbiSign("id=\(rid)&type=0&web_location=444.8")
 		let url = "https://api.live.bilibili.com/xlive/web-room/v1/index/getDanmuInfo?\(param)"
         
-		let data = try await AF.request(url).serializingData().value
+		let data = try await Net.get(url, site: .bilibili, cacheTTL: 0).data
 		let json = try JSONParser.JSONObjectWithData(data)
 		
 		return try json.value(for: "data.token")
@@ -120,7 +119,7 @@ extension Danmaku {
 	func bililiveEmoticons(_ rid: String) async throws -> [BiliLiveEmoticon] {
 		var emoticons = [BiliLiveEmoticon]()
 		let url = "https://api.live.bilibili.com/xlive/web-ucenter/v2/emoticon/GetEmoticons?platform=pc&room_id=\(rid)"
-		let data = try await AF.request(url).serializingData().value
+		let data = try await Net.get(url, site: .bilibili, cacheTTL: 0).data
 		let json = try JSONParser.JSONObjectWithData(data)
 		
 		struct BiliLiveEmoticonData: Unmarshaling {
@@ -150,17 +149,12 @@ extension Danmaku {
 			}
 		}
 		
-		await withTaskGroup(of: (Int, Data?).self) { group in
-			emoticons.enumerated().forEach { e in
-				group.addTask {
-					async let data = self.loadBililiveEmoticon(e.element)
-					return await (e.offset, data)
-				}
-			}
-			
-			for await e in group {
-				emoticons[e.0].emoticonData = e.1
-			}
+		// Emote images can number in the dozens; cap what is in flight.
+		let datas = (try? await withBoundedTaskGroup(emoticons, limit: 4) { emoticon -> Data? in
+			await self.loadBililiveEmoticon(emoticon)
+		}) ?? []
+		for (index, data) in datas.enumerated() {
+			emoticons[index].emoticonData = data
 		}
 		return emoticons
 	}
@@ -169,7 +163,7 @@ extension Danmaku {
 		let key = "BiliLive_Emoticons_" + emoticon.emoticonUnique
 		if let image = SDImageCache.shared.imageFromCache(forKey: key) {
 			return image.sd_imageData()
-		} else if let data = try? await AF.request(emoticon.url).serializingData().value {
+		} else if let data = try? await Net.get(emoticon.url, site: .bilibili).data {
 			await SDImageCache.shared.store(NSImage(data: data), forKey: key)
 			return data
 		} else {

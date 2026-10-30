@@ -24,7 +24,11 @@ protocol BilibiliDynamicMangerDelegate: Sendable {
 
 actor BilibiliDynamicManger {
 
-    private let tokenBucket = TokenBucket(tokens: 1)
+    /// One dynamic-feed load at a time (actor awaits yield, so a timestamp alone
+    /// cannot stop overlap). Actions that arrive meanwhile are queued, not
+    /// dropped: scrolling to the bottom during an init/new load must still page.
+    private var isLoading = false
+    private var pendingActions: [BilibiliDynamicAction] = []
     
     private var initDate: Date?
     private var newDate: Date?
@@ -39,11 +43,28 @@ actor BilibiliDynamicManger {
 	
 	func loadBilibiliCards(_ action: BilibiliDynamicAction = .init😅) {
         Task {
-            await tokenBucket.withToken {
-                await loadCards(action)
-            }
+            await enqueue(action)
         }
 	}
+
+    /// Runs one load at a time and drains queued actions afterwards.
+    private func enqueue(_ action: BilibiliDynamicAction) async {
+        guard !isLoading else {
+            // Repeated scroll events must not stack the same page request.
+            if !pendingActions.contains(action) {
+                pendingActions.append(action)
+            }
+            return
+        }
+        isLoading = true
+        defer { isLoading = false }
+
+        var next: BilibiliDynamicAction? = action
+        while let current = next {
+            await loadCards(current)
+            next = pendingActions.isEmpty ? nil : pendingActions.removeFirst()
+        }
+    }
     
 	private func loadCards(_ action: BilibiliDynamicAction = .init😅) async {
         

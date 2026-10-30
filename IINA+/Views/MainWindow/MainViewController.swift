@@ -8,7 +8,6 @@
 
 import Cocoa
 import CoreData
-import Alamofire
 import SDWebImage
 import WebKit
 import HuyaKit
@@ -218,8 +217,6 @@ class MainViewController: NSViewController {
     }
     
     // MARK: - Danmaku
-    
-    let iinaProxyAF = Alamofire.Session()
     
     // MARK: - Functions
     override func viewDidLoad() {
@@ -658,7 +655,7 @@ class MainViewController: NSViewController {
 				showSelectVideo("", treeNodes: [VideoTreeNode(title: "", children: list.1)], currentItem: c)
 			}
 		} else if Site(url: str) == .cc163 {
-			let state = try await videoGet.cc163.getCC163State(url.absoluteString)
+			let state = try await videoGet.cc163.getCC163State(url.absoluteString, lane: .parse)
 			if state.list.count > 1 {
 				let infos = state.list.enumerated().map {
 					VideoTreeNode(
@@ -742,56 +739,6 @@ class MainViewController: NSViewController {
         
         try await proc.openWithPlayer(yougetJSON, key)
 	}
-    
-	
-	/*
-    func checkIINAProxy() -> Promise<(Bool)> {
-        return Promise { resolver in
-            guard var u = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else {
-                resolver.fulfill(true)
-                return
-            }
-            u.appendPathComponent("Preferences")
-            u.appendPathComponent("com.colliderli.iina.plist")
-            
-            var dic = NSDictionary(contentsOf: u)
-            
-            guard let proxyStr = dic?["httpProxy"] as? String else {
-                resolver.fulfill(true)
-                return
-            }
-            
-            dic = nil
-            
-            let proxyArray = proxyStr.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-            
-            guard proxyArray.count == 2 else {
-                resolver.fulfill(true)
-                return
-            }
-            let host = "http://" + proxyArray[0]
-            let port = proxyArray[1]
-            
-            iinaProxyAF.session.configuration.connectionProxyDictionary = [
-                kCFNetworkProxiesHTTPEnable: 1,
-                kCFNetworkProxiesHTTPProxy: host,
-                kCFNetworkProxiesHTTPPort: port,
-                
-    //            kCFProxyUsernameKey: "",
-    //            kCFProxyPasswordKey: "",
-            ]
-            
-            iinaProxyAF.request("https://al.flv.huya.com").response {
-                if let error = $0.error {
-                    print("Connect to video url error: \(error)")
-                    resolver.fulfill(false)
-                } else {
-                    resolver.fulfill(true)
-                }
-            }
-        }
-    }
-	 */
     
     func initLiveStateMenu() {
         let items = liveStateMenu.items

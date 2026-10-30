@@ -75,7 +75,7 @@ actor Bilibili {
                                    "User-Agent": isBangumi ? bangumiUA : bilibiliUA])
         
         
-        let data = try await AF.request(u, headers: headers).serializingData().value
+        let data = try await Net.get(u, site: .bilibili, lane: .parse, headers: headers).data
         
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         
@@ -158,7 +158,7 @@ actor Bilibili {
     // MARK: - Account
     
     func isLogin() async throws -> (Bool, String) {
-        let data = try await AF.request("https://api.bilibili.com/x/web-interface/nav").serializingData().value
+        let data = try await Net.get("https://api.bilibili.com/x/web-interface/nav", site: .bilibili).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         let isLogin: Bool = try json.value(for: "data.isLogin")
         
@@ -189,11 +189,11 @@ actor Bilibili {
             
             throw BilibiliApiError.biliCSRFNotFound
         }
-        let _ = try await AF.request("https://passport.bilibili.com/login/exit/v2", method: .post, parameters: ["biliCSRF": biliCSRF]).serializingData().value
+        let _ = try await Net.post("https://passport.bilibili.com/login/exit/v2", parameters: ["biliCSRF": biliCSRF], site: .bilibili).data
     }
     
     func getUid() async throws -> Int {
-        let data = try await AF.request("https://api.bilibili.com/x/web-interface/nav").serializingData().value
+        let data = try await Net.get("https://api.bilibili.com/x/web-interface/nav", site: .bilibili).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         return try json.value(for: "data.mid")
     }
@@ -232,14 +232,14 @@ actor Bilibili {
         
         let headers = HTTPHeaders(["referer": "https://www.bilibili.com/",
                                    "user-agent": bilibiliUA])
-        let data = try await AF.request(u, headers: headers).serializingData().value
+        let data = try await Net.get(u, site: .bilibili, lane: .status, cacheTTL: 0, headers: headers).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         let response = try BilibiliDynamicResponse(object: json)
         return (response.items, response.offset)
     }
     
     func getPvideo(_ aid: Int) async throws -> BilibiliPvideo {
-        let data = try await AF.request("https://api.bilibili.com/x/player/videoshot?aid=\(aid)&index=1").serializingData().value
+        let data = try await Net.get("https://api.bilibili.com/x/player/videoshot?aid=\(aid)&index=1", site: .bilibili).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         return try BilibiliPvideo(object: json)
     }

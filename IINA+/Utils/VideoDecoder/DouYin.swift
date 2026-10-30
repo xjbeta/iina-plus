@@ -9,8 +9,8 @@
 import Cocoa
 import WebKit
 import SwiftSoup
-import Alamofire
 import Marshal
+import Alamofire
 
 actor DouYin: SupportSiteProtocol {
     
@@ -18,8 +18,6 @@ actor DouYin: SupportSiteProtocol {
     
     @MainActor
 	lazy var cookiesManager = DouyinCookiesManager()
-	
-	private let enterBucket = TokenBucket(tokens: 2)
 	
 	private struct CachedInfo {
 		let info: any LiveInfo
@@ -30,6 +28,12 @@ actor DouYin: SupportSiteProtocol {
 		}
 	}
 	private var liveInfoCache = [String: CachedInfo]()
+	/// Coalesces concurrent requests for the same room into one.
+	///
+	/// `NetCoalescer` cannot do this: the enter URL carries an `a_bogus`
+	/// signature, so two calls for the same room never share a URL and the WAF
+	/// retry has to re-sign anyway.
+	private var inflight = [String: Task<any LiveInfo, Error>]()
 	
 	func liveInfo(_ url: String) async throws -> any LiveInfo {
 		if let cached = liveInfoCache[url] {
@@ -38,11 +42,20 @@ actor DouYin: SupportSiteProtocol {
 			}
 			liveInfoCache[url] = nil
 		}
-		let info = try await enterBucket.withToken {
-			try await self.getEnterContent(url)
+		if let task = inflight[url] {
+			return try await task.value
 		}
-		liveInfoCache[url] = CachedInfo(info: info)
-		return info
+		let task = Task { try await self.getEnterContent(url) }
+		inflight[url] = task
+		do {
+			let info = try await task.value
+			inflight[url] = nil
+			liveInfoCache[url] = CachedInfo(info: info)
+			return info
+		} catch {
+			inflight[url] = nil
+			throw error
+		}
 	}
 	
 	func decodeUrl(_ url: String) async throws -> YouGetJSON {
@@ -92,7 +105,8 @@ actor DouYin: SupportSiteProtocol {
 	}
 	
 	private func parseEnterContent(_ u: String) async throws -> LiveInfo {
-		let data = try await cookiesManager.request(u).serializingData().value
+		let request = try await cookiesManager.request(u)
+		let data = try await request.data
 		let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
 		let enterData = try DouYinEnterData(object: jsonObj)
 		

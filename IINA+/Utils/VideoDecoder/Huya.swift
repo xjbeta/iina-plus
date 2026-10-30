@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 import SwiftSoup
 import HuyaKit
 
@@ -31,7 +30,7 @@ actor Huya: SupportSiteProtocol {
     
     // href, name
     func getHuyaRoomList(_ url: String) async throws -> HuyaRoomList {
-		let text = try await AF.request(url).serializingString().value
+		let text = try await Net.get(url, site: .huya).string
 		var re = HuyaRoomList(current: "")
 		
 		try SwiftSoup.parse(text).getElementsByClass("match-nav").first()?.children().enumerated().forEach {

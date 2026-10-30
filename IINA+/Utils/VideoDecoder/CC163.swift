@@ -37,54 +37,54 @@ actor CC163: SupportSiteProtocol {
 			if let channelID = ds.channelID {
 				cid = channelID
 			} else if let ccid = ds.ccid {
-				cid = try await getCC163ChannelID(ccid)
+				cid = try await getCC163ChannelID(ccid, lane: .parse)
 			} else if let appKey = ds.appKey {
-				let info = try await getCC163Info(url)
+				let info = try await getCC163Info(url, lane: .parse)
 				guard let ccid = (info as? CC163ChannelInfo)?.ccid else {
 					throw VideoGetError.notFountData
 				}
-				cid = try await getCC163ChannelID("\(ccid)")
+				cid = try await getCC163ChannelID("\(ccid)", lane: .parse)
 			} else {
 				throw VideoGetError.invalidLink
 			}
 		} else {
-			let ccid = try await getCC163Ccid(url)
-			cid = try await getCC163ChannelID(ccid)
+			let ccid = try await getCC163Ccid(url, lane: .parse)
+			cid = try await getCC163ChannelID(ccid, lane: .parse)
 		}
-		let videos = try await getCC163Videos(cid)
+		let videos = try await getCC163Videos(cid, lane: .parse)
 		guard let v = videos.first else { throw VideoGetError.notFountData }
 		let json = v.write(to: YouGetJSON(rawUrl: url))
 		return json
 	}
     
     
-    func getCC163Info(_ url: String) async throws -> LiveInfo {
-		let state = try await getCC163State(url)
+    func getCC163Info(_ url: String, lane: NetLane = .status) async throws -> LiveInfo {
+		let state = try await getCC163State(url, lane: lane)
 		if let i = state.info {
 			return i
 		} else if let cid = state.list.first?.cid {
-			return try await getCC163ZtState(cid: "\(cid)")
+			return try await getCC163ZtState(cid: "\(cid)", lane: lane)
 		} else {
 			throw VideoGetError.invalidLink
 		}
     }
     
-    func getCC163State(_ url: String) async throws -> (info: LiveInfo?, list: [CC163ChannelInfo]) {
+    func getCC163State(_ url: String, lane: NetLane = .status) async throws -> (info: LiveInfo?, list: [CC163ChannelInfo]) {
 		
 		// ds.163.com/glive: single room (?ccRoomid=/?ccChannelid= or ?ccid=), list (?appKey=)
 		if let ds = DS163Glive(url: url) {
 			if let channelID = ds.channelID {
-				let info = try await getCC163ZtState(cid: "\(channelID)")
+				let info = try await getCC163ZtState(cid: "\(channelID)", lane: lane)
 				return (info, [])
 			}
 			if let ccid = ds.ccid {
-				let channelID = try await getCC163ChannelID(ccid)
-				let info = try await getCC163ZtState(cid: "\(channelID)")
+				let channelID = try await getCC163ChannelID(ccid, lane: lane)
+				let info = try await getCC163ZtState(cid: "\(channelID)", lane: lane)
 				return (info, [])
 			}
 			if let appKey = ds.appKey {
-				let target = try await cc163AppKeyTargetURL(appKey)
-				let list = try await getCC163AppKeyRooms(target)
+				let target = try await cc163AppKeyTargetURL(appKey, lane: lane)
+				let list = try await getCC163AppKeyRooms(target, lane: lane)
 				guard let first = list.first else {
 					throw VideoGetError.notFountData
 				}
@@ -95,19 +95,19 @@ actor CC163: SupportSiteProtocol {
 		
 		// cc.163.com/{roomId}/{channelId} now redirects to the ds.163.com SPA
 		if let channelID = cc163ChannelID(url) {
-			let info = try await getCC163ZtState(cid: "\(channelID)")
+			let info = try await getCC163ZtState(cid: "\(channelID)", lane: lane)
 			return (info, [])
 		}
 		
 		// cc.163.com/ccid/{ccid} is the app's canonical room link, not a real page
 		let pcs = url.pathComponents
 		if pcs.count == 4, pcs[2] == "ccid" {
-			let channelID = try await getCC163ChannelID(pcs[3])
-			let info = try await getCC163ZtState(cid: "\(channelID)")
+			let channelID = try await getCC163ChannelID(pcs[3], lane: lane)
+			let info = try await getCC163ZtState(cid: "\(channelID)", lane: lane)
 			return (info, [])
 		}
 		
-		let re = try await AF.request(url).serializingString().value
+		let re = try await Net.get(url, site: .cc163, lane: lane).string
 		
 		guard let jsonData = re.subString(from: "__NEXT_DATA__", to: "</script>").subString(from: ">").data(using: .utf8) else {
 			throw VideoGetError.notFountData
@@ -159,9 +159,9 @@ actor CC163: SupportSiteProtocol {
         return try jsonObj.value(for: "content")
     }
     
-    func getCC163ZtState(cid: String) async throws -> LiveInfo {
+    func getCC163ZtState(cid: String, lane: NetLane = .status) async throws -> LiveInfo {
 		let u = "https://cc.163.com/live/channel/?channelids=\(cid)"
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .cc163, lane: lane).data
 		let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
 		
 		let infos: [CC163ChannelInfo] = try jsonObj.value(for: "data")
@@ -177,7 +177,7 @@ actor CC163: SupportSiteProtocol {
     
     func getCC163(_ ccid: String) async throws -> [String] {
 		let u = "https://vapi.cc.163.com/video_play_url/\(ccid)"
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .cc163, lane: .parse).data
 		let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
 		
 		var re = [String]()
@@ -187,13 +187,13 @@ actor CC163: SupportSiteProtocol {
 		return re
     }
     
-    func getCC163Ccid(_ url: String) async throws -> String {
+    func getCC163Ccid(_ url: String, lane: NetLane = .status) async throws -> String {
         let pcs = url.pathComponents
         if pcs.count == 4,
            pcs[2] == "ccid" {
             return pcs[3]
         } else {
-			let info = try await getCC163Info(url)
+			let info = try await getCC163Info(url, lane: lane)
 			// single-room page -> CC163Info, channel list -> CC163ChannelInfo
 			if let channelInfo = info as? CC163ChannelInfo {
 				return "\(channelInfo.ccid)"
@@ -236,12 +236,16 @@ actor CC163: SupportSiteProtocol {
     }
     
     // resolve appKey -> cc.163.com target page from the ds commonAppConfig
-    private func cc163AppKeyTargetURL(_ appKey: String) async throws -> String {
+    private func cc163AppKeyTargetURL(_ appKey: String, lane: NetLane = .status) async throws -> String {
         let u = "https://inf-act.ds.163.com/v1/act-web/pageConf/commonAppConfig"
-        let data = try await AF.request(u,
-                                        method: .post,
-                                        parameters: ["id": Self.dsCommonAppConfigId],
-                                        encoding: JSONEncoding.default).serializingData().value
+        let request = NetRequest(url: u,
+                                 method: .post,
+                                 parameters: ["id": Self.dsCommonAppConfigId],
+                                 encoding: JSONEncoding.default,
+                                 site: .cc163,
+                                 lane: lane,
+                                 cacheTTL: 0)
+        let data = try await request.data
         let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
         let items: [[String: Any]] = try jsonObj.value(for: "result.itemList")
         guard let entry = items.first(where: { ($0["name"] as? String) == "直播入口列表" }),
@@ -253,11 +257,11 @@ actor CC163: SupportSiteProtocol {
         return content
     }
     
-    private func getCC163AppKeyRooms(_ targetURL: String, depth: Int = 0) async throws -> [CC163ChannelInfo] {
+    private func getCC163AppKeyRooms(_ targetURL: String, depth: Int = 0, lane: NetLane = .status) async throws -> [CC163ChannelInfo] {
         // cap redirect hops: a looping redirect_url would spin forever
         guard depth < 3 else { throw VideoGetError.notFountData }
         
-        let re = try await AF.request(targetURL).serializingString().value
+        let re = try await Net.get(targetURL, site: .cc163, lane: lane).string
         guard let jsonData = re.subString(from: "__NEXT_DATA__", to: "</script>").subString(from: ">").data(using: .utf8) else {
             throw VideoGetError.notFountData
         }
@@ -272,11 +276,11 @@ actor CC163: SupportSiteProtocol {
         // room page: follow the server-side redirect first (e.g. d90 -> NBPL event page)
         if let ccid: String = try? jsonObj.value(for: "query.ccid") {
             if let redirectURL: String = try? jsonObj.value(for: "props.pageProps.roomInfoInitData.redirect_url") {
-                return try await getCC163AppKeyRooms(redirectURL, depth: depth + 1)
+                return try await getCC163AppKeyRooms(redirectURL, depth: depth + 1, lane: lane)
             }
-            if let channelID = try? await getCC163ChannelID(ccid) {
+            if let channelID = try? await getCC163ChannelID(ccid, lane: lane) {
                 do {
-                    if let info = try await getCC163ZtState(cid: "\(channelID)") as? CC163ChannelInfo {
+                    if let info = try await getCC163ZtState(cid: "\(channelID)", lane: lane) as? CC163ChannelInfo {
                         return [info]
                     }
                 } catch {
@@ -287,7 +291,7 @@ actor CC163: SupportSiteProtocol {
         }
         if let cid: String = try? jsonObj.value(for: "query.subcId") {
             do {
-                if let info = try await getCC163ZtState(cid: cid) as? CC163ChannelInfo {
+                if let info = try await getCC163ZtState(cid: cid, lane: lane) as? CC163ChannelInfo {
                     return [info]
                 }
             } catch {
@@ -297,16 +301,16 @@ actor CC163: SupportSiteProtocol {
         throw VideoGetError.notFountData
     }
     
-	func getCC163ChannelID(_ ccid: String) async throws -> Int {
+	func getCC163ChannelID(_ ccid: String, lane: NetLane = .status) async throws -> Int {
 		let u = "https://api.cc.163.com/v1/activitylives/anchor/lives?anchor_ccid=\(ccid)"
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .cc163, lane: lane).data
 		let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
 		return try jsonObj.value(for: "data.\(ccid).channel_id")
     }
     
-    func getCC163Videos(_ channelID: Int) async throws -> [CC163NewVideos] {
+    func getCC163Videos(_ channelID: Int, lane: NetLane = .status) async throws -> [CC163NewVideos] {
 		let u = "https://cc.163.com/live/channel/?channelids=\(channelID)"
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .cc163, lane: lane).data
 		let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
 		return try jsonObj.value(for: "data")
     }

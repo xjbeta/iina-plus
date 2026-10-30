@@ -8,8 +8,11 @@
 
 import Cocoa
 
-/// A website IINA+ supports. The single site identity: URL parsing, bookmarks
-/// and the UI filter all use this one type.
+/// A website IINA+ supports. The single site identity: URL parsing, bookmarks,
+/// the UI filter and the network limiter all use this one type.
+///
+/// Page types of one website stay distinct (`b23` / `biliLive` / `bilibili` /
+/// `bangumi`), while `bucket` folds them into one network budget.
 enum Site {
     case b23
     case biliLive
@@ -175,6 +178,43 @@ enum Site {
     static func isBilibiliHost(_ host: String?) -> Bool {
 		guard let host else { return false }
         return Site.matches(Site.normalizedHost(host), "bilibili.com")
+    }
+
+    /// Network accounting unit. Every page type of one website maps to the same
+    /// bucket, so a bilibili live room, a video page and a short link share one
+    /// byte budget instead of each getting a full quota.
+    enum Bucket: String, CaseIterable, Sendable {
+        case bilibili
+        case douyu
+        case huya
+        case douyin
+        case cc163
+        case qieTV
+        case other
+
+        var displayName: String {
+            switch self {
+            case .bilibili: return "bilibili"
+            case .douyu: return "douyu"
+            case .huya: return "huya"
+            case .douyin: return "douyin"
+            case .cc163: return "cc163"
+            case .qieTV: return "qieTV"
+            case .other: return "other"
+            }
+        }
+    }
+
+    var bucket: Bucket {
+        switch self {
+        case .b23, .biliLive, .bilibili, .bangumi: return .bilibili
+        case .douyu: return .douyu
+        case .huya: return .huya
+        case .cc163: return .cc163
+        case .douyin: return .douyin
+        case .qieTV: return .qieTV
+        case .local, .unsupported: return .other
+        }
     }
 }
 
