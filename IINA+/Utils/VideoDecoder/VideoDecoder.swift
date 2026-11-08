@@ -19,8 +19,6 @@ actor VideoDecoder {
     lazy var cc163 = CC163()
     let bilibili = Bilibili.shared
     lazy var qieTV = QieTV()
-	
-	let enableDash = false
     
     
     func bilibiliUrlFormatter(_ url: String) async throws -> String {
@@ -123,25 +121,13 @@ actor VideoDecoder {
 		
 		switch json.site {
 		case .bilibili, .bangumi:
-			func registerDash(_ json: YouGetJSON) async -> YouGetJSON {
-				guard enableDash,
-					  let stream = json.streams[key],
-					  let content = stream.dashContent else {
-					return json
-				}
-				var json = json
-				json.streams[key]?.dashUrl = await Processes.shared.httpServer.registerDash(json.bvid, content: content)
+			guard let stream = json.streams[key],
+				  stream.url == "" else {
 				return json
 			}
 			
-			guard let stream = json.streams[key],
-				  stream.url == "" else {
-				return await registerDash(json)
-			}
-			
 			let qn = stream.quality
-            let json = try await Bilibili.shared.bilibiliPlayUrl(yougetJson: json, json.site == .bangumi, qn)
-			return await registerDash(json)
+			return try await Bilibili.shared.bilibiliPlayUrl(yougetJson: json, json.site == .bangumi, qn)
 		case .biliLive:
 			guard let stream = json.streams[key],
 				  stream.quality != -1 else {

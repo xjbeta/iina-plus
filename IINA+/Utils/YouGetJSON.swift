@@ -110,21 +110,6 @@ struct YouGetJSON: Unmarshaling, Codable {
     }
 
     var site: Site = .unsupported
-	
-	var mpvDashOptions: [String] {
-		var args = mpvOptions
-		switch site {
-		case .bilibili, .bangumi:
-			args.removeAll {
-				$0.starts(with: MPVOption.ProgramBehavior.ytdl)
-				|| $0.starts(with: MPVOption.Audio.audioFile)
-			}
-			args.append("\(MPVOption.ProgramBehavior.ytdl)=yes")
-		default:
-			break
-		}
-		return args
-	}
     
     var mpvOptions: [String] {
 		// Fix title
@@ -250,13 +235,13 @@ struct YouGetJSON: Unmarshaling, Codable {
 	}
 	
     func iinaDefaultUrl(_ key: String) -> String? {
-        guard let url = videoUrl(key, forDash: true),
+        guard let url = videoUrl(key),
 			  let argsStr = iinaPlusArgsString(key) else {
             return nil
         }
         
         let u = "iina://open?"
-		let opts = url.contains(".mpd") ? mpvDashOptions : mpvOptions
+		let opts = mpvOptions
         var args = opts.map {
             "mpv_" + $0
         }
@@ -277,10 +262,8 @@ struct YouGetJSON: Unmarshaling, Codable {
         return u + args.joined(separator: "&")
     }
     
-	func videoUrl(_ key: String, forDash: Bool = false) -> String? {
+	func videoUrl(_ key: String) -> String? {
         switch site {
-		case .bilibili where forDash, .bangumi where forDash:
-			return streams[key]?.dashUrl
         case .bilibili, .bangumi, .biliLive:
             return streams[key]?.url
         case .huya:
@@ -446,9 +429,6 @@ struct Stream: Unmarshaling, Codable {
     var videoProfile: String?
     var size: Int64?
     var src: [String] = []
-	
-	var dashContent: String?
-	var dashUrl: String?
 	
     init(object: MarshaledObject) throws {
         let srcArray: [String]? = try? object.value(for: "src")

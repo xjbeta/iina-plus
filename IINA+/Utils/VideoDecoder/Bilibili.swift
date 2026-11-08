@@ -460,7 +460,6 @@ struct BilibiliPlayInfo: Unmarshaling {
             var stream = Stream(url: video.url)
             stream.src = video.backupUrl
             stream.quality = $0.key
-            stream.dashContent = dash.dashContent($0.key)
             yougetJson.streams[$0.value] = stream
         }
         

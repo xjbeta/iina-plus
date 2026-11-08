@@ -127,7 +127,7 @@ final class Processes: NSObject, Sendable {
         case .iina where type == .normal && buildVersion >= 56:
 			// IINA Official with cli
 			// iinc-cli build 56
-            try await openWithProcess(json.videoUrl(key, forDash: true), args: json.mpvOptions, uuid: json.uuid)
+            try await openWithProcess(json.videoUrl(key), args: json.mpvOptions, uuid: json.uuid)
         case .mpv:
             try await openWithProcess(json.videoUrl(key), args: json.mpvOptions, uuid: json.uuid)
         default:
