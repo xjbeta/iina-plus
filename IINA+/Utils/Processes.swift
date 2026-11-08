@@ -107,7 +107,7 @@ final class Processes: NSObject, Sendable {
 		let type = await iina.archiveType
 		let buildVersion = await iina.buildVersion
         
-		let urlScheme = json.iinaURLScheme(key, type: type)
+		let urlScheme = await json.iinaURLScheme(key, type: type)
 		
         switch Preferences.shared.livePlayer {
         case .iina where type == .plugin:

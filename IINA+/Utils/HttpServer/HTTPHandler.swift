@@ -127,7 +127,19 @@ enum HTTPHandler {
             guard let url = parameters["url"],
                   let json = try? await decode(url),
                   let key = json.videos.first?.key,
-                  let data = json.iinaURLScheme(key, type: type)?.data(using: .utf8) else {
+                  let scheme = await json.iinaURLScheme(key, type: type),
+                  let data = scheme.data(using: .utf8) else {
+                try await sendBadRequest(outbound: outbound)
+                return
+            }
+            try await sendResponse(outbound: outbound, bodyData: data)
+
+        // Payload lookup for the danmaku plugin. The player URL only carries the
+        // id; the plugin fetches this over loopback during its on_load hook.
+        case ("/init", .GET):
+            guard let id = parameters["id"],
+                  let payload = await DanmakuArgsStore.shared.payload(id: id),
+                  let data = payload.data(using: .utf8) else {
                 try await sendBadRequest(outbound: outbound)
                 return
             }
