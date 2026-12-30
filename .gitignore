@@ -79,3 +79,6 @@ fastlane/test_output
 IINA+/WebFiles/node_modules
 IINA+/iina-plugin-danmaku.iinaplgz
 HuyaKit/doc/
+
+# Project knowledge base (independent git repo)
+_knowledge/

@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 
 class BilibiliCardImageBoxView: NSView {
     var pic: NSImage? = nil
@@ -162,20 +161,8 @@ class BilibiliCardImageBoxView: NSView {
         let xSize = pvideo.xSize
         let ySize = pvideo.ySize
         
-        let imageDatas = try? await withThrowingTaskGroup(of: Data.self) { group in
-            pvideo.images.compactMap { image in
-                URL(string: image)
-            }.forEach { url in
-                group.addTask {
-                    try await AF.request(url).serializingData().value
-                }
-            }
-            
-            var re = [Data]()
-            for try await data in group {
-                re.append(data)
-            }
-            return re
+        let imageDatas = try? await withBoundedTaskGroup(pvideo.images.compactMap { URL(string: $0) }, limit: 4) { url in
+            try await Net.get(url.absoluteString, site: .bilibili).data
         }
         
         imageDatas?.forEach { data in

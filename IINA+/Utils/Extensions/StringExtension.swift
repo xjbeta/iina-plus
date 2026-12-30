@@ -107,7 +107,7 @@ extension String {
     }
     
     mutating func coverUrlFormatter(
-        site: SupportSites,
+        site: Site,
         maxH: Int = 200) {
             
         var u = self

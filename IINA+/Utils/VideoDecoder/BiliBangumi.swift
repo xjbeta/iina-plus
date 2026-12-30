@@ -19,7 +19,7 @@ actor BiliBangumi: SupportSiteProtocol {
     }
     
     func liveInfo(_ url: String) async throws -> any LiveInfo {
-        let list = try await getBangumiList(url)
+        let list = try await getBangumiList(url, lane: .status)
         
         guard let ep = list.episodes.first else { throw VideoGetError.notFountData }
         
@@ -77,11 +77,11 @@ actor BiliBangumi: SupportSiteProtocol {
         return json
     }
     
-    func getBilibiliHTMLDatas(_ url: String, isBangumi: Bool = false) async throws -> (playInfoData: Data, initialStateData: Data, bangumiData: Data) {
+    func getBilibiliHTMLDatas(_ url: String, isBangumi: Bool = false, lane: NetLane = .parse) async throws -> (playInfoData: Data, initialStateData: Data, bangumiData: Data) {
         let headers = HTTPHeaders(["Referer": "https://www.bilibili.com/",
                                    "User-Agent": Bilibili.shared.bangumiUA])
 
-        let re = try await AF.request(url, headers: headers).serializingString().value
+        let re = try await Net.get(url, site: .bangumi, lane: lane, cacheTTL: 0, headers: headers).string
         
         let playinfoStrig = {
             var s = re.subString(from: "window.__playinfo__=", to: "</script>")
@@ -99,22 +99,22 @@ actor BiliBangumi: SupportSiteProtocol {
     }
     
     
-    func getBangumiId(_ url: String) async throws -> BangumiID {
-        let data = try await getBilibiliHTMLDatas(url, isBangumi: true).initialStateData
+    func getBangumiId(_ url: String, lane: NetLane = .parse) async throws -> BangumiID {
+        let data = try await getBilibiliHTMLDatas(url, isBangumi: true, lane: lane).initialStateData
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         let epid: Int = try json.value(for: "epInfo.ep_id")
         let sid: Int = try json.value(for: "mediaInfo.season_id")
         return BangumiID(epId: epid, seasonId: sid)
     }
     
-    func getBangumiList(_ url: String, ids: BangumiID? = nil) async throws -> BangumiEpList {
+    func getBangumiList(_ url: String, ids: BangumiID? = nil, lane: NetLane = .parse) async throws -> BangumiEpList {
         var bid: BangumiID! = ids
         if bid == nil {
-            bid = try await getBangumiId(url)
+            bid = try await getBangumiId(url, lane: lane)
         }
         
         let u = "https://api.bilibili.com/pgc/view/web/ep/list?season_id=\(bid.seasonId)"
-        let data = try await AF.request(u).serializingData().value
+        let data = try await Net.get(u, site: .bangumi, lane: lane).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         let list = try BangumiEpList(object: json)
         return list

@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 import Marshal
 
 actor QieTV: SupportSiteProtocol {
@@ -29,15 +28,15 @@ actor QieTV: SupportSiteProtocol {
         return u.pathComponents.first { $0 != "/" && !$0.isEmpty }
     }
     
-    private func fetchRoomData(_ url: String) async throws -> (JSONObject, isNextData: Bool) {
+    private func fetchRoomData(_ url: String, lane: NetLane = .status) async throws -> (JSONObject, isNextData: Bool) {
         guard let rid = roomID(from: url) else { throw VideoGetError.invalidLink }
         let api = "https://www.qie.tv/api/v1/room/\(rid)"
-        let data = try await AF.request(api).serializingData().value
+        let data = try await Net.get(api, site: .qieTV, lane: lane).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 
         if let errorCode: Int = try? json.value(for: "error"),
            errorCode == 101 {
-            let nextData = try await fetchRoomDataFallback(url)
+            let nextData = try await fetchRoomDataFallback(url, lane: lane)
             return (nextData, true)
         }
 
@@ -51,8 +50,8 @@ actor QieTV: SupportSiteProtocol {
         }
     }
 
-    private func fetchRoomDataFallback(_ url: String) async throws -> JSONObject {
-        var html = try await AF.request(url).serializingString().value
+    private func fetchRoomDataFallback(_ url: String, lane: NetLane = .status) async throws -> JSONObject {
+        var html = try await Net.get(url, site: .qieTV, lane: lane).string
         html = html.subString(from: "__NEXT_DATA__", to: "</script>")
             .subString(from: ">")
 
@@ -69,7 +68,7 @@ actor QieTV: SupportSiteProtocol {
     }
     
     func mInfo(_ url: String) async throws -> QieTVInfo {
-        let (data, isNextData) = try await fetchRoomData(url)
+        let (data, isNextData) = try await fetchRoomData(url, lane: .parse)
         if isNextData { throw VideoGetError.notFountData }
         return try QieTVInfo(streamObject: data)
     }
@@ -81,7 +80,7 @@ struct QieTVInfo: Unmarshaling, LiveInfo {
     var avatar: String
     var isLiving = false
     var cover: String = ""
-    var site: SupportSites = .qieTV
+    var site: Site = .qieTV
     
     var roomID: String = ""
     var url: String = ""

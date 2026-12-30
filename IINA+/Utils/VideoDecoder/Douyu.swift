@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 import Marshal
 import CryptoSwift
 import WebKit
@@ -24,12 +23,12 @@ actor Douyu: SupportSiteProtocol {
 		// Best-effort session renewal; never affects parsing.
 		await renewSessionIfNeeded()
 
-		let html = try await getDouyuHtml(url)
+		let html = try await getDouyuHtml(url, lane: .parse)
 		guard let rid = Int(html.roomId) else {
 			throw VideoGetError.douyuNotFoundRoomId
 		}
         
-		let info = try await douyuBetard(rid)
+		let info = try await douyuBetard(rid, lane: .parse)
 		let urls = try await getDouyuUrl(rid)
 		
 		var yougetJson = YouGetJSON(rawUrl: url)
@@ -42,9 +41,9 @@ actor Douyu: SupportSiteProtocol {
 	}
 	
     
-    func getDouyuHtml(_ url: String) async throws -> (roomId: String, roomIds: [String], isLiving: Bool, pageId: String) {
+    func getDouyuHtml(_ url: String, lane: NetLane = .status) async throws -> (roomId: String, roomIds: [String], isLiving: Bool, pageId: String) {
         
-		let text = try await AF.request(url).serializingString().value
+		let text = try await Net.get(url, site: .douyu, lane: lane).string
 		
         func extractRoomInfoJSON(from input: String) -> String? {
             guard let roomInfoRange = input.range(of: "\\\"roomInfo\\\"") else {
@@ -97,8 +96,8 @@ actor Douyu: SupportSiteProtocol {
 		return ("\(roomId)", [], isLiving, "")
     }
     
-    func douyuBetard(_ rid: Int) async throws -> DouyuInfo {
-		let data = try await AF.request("https://www.douyu.com/betard/\(rid)").serializingData().value
+    func douyuBetard(_ rid: Int, lane: NetLane = .status) async throws -> DouyuInfo {
+		let data = try await Net.get("https://www.douyu.com/betard/\(rid)", site: .douyu, lane: lane).data
 		let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 		return try DouyuInfo(object: json)
     }
@@ -109,7 +108,7 @@ actor Douyu: SupportSiteProtocol {
         
 		let url = "https://butterfly.douyucdn.cn/api/page/loadPage?name=pageData2&pageId=\(pageId)&view=0"
 		
-		let string = try await AF.request(url).serializingString().value
+		let string = try await Net.get(url, site: .douyu).string
 		
 		guard let data = self.douyuRoomJsonFormatter(string)?.data(using: .utf8) else {
 			throw VideoGetError.douyuNotFoundSubRooms
@@ -128,7 +127,7 @@ actor Douyu: SupportSiteProtocol {
         }
         
 		let url = "https://www.douyu.com/japi/carnival/c/roomActivity/getRoomOnlineStatus?pageId=\(pageId)"
-		return try await AF.request(url).serializingDecodable(RoomOnlineStatus.self).value.data
+		return try await Net.get(url, site: .douyu).decode(RoomOnlineStatus.self).data
     }
     
     func getDouyuUrl(_ roomID: Int, rate: Int = 0) async throws -> [(String, Stream)] {
@@ -157,7 +156,7 @@ actor Douyu: SupportSiteProtocol {
         
         
 		let url = "https://www.douyu.com/lapi/live/getH5PlayV1/\(roomID)"
-		let data = try await AF.request(url, method: .post, parameters: pars).serializingData().value
+		let data = try await Net.post(url, parameters: pars, site: .douyu, lane: .parse).data
         
 		let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 		
@@ -184,7 +183,7 @@ actor Douyu: SupportSiteProtocol {
     
     func getEncryption(_ did: String) async throws -> DouyuEncryption {
         let url = "https://www.douyu.com/wgapi/livenc/liveweb/websec/getEncryption?did=\(did)"
-        let data = try await AF.request(url).serializingData().value
+        let data = try await Net.get(url, site: .douyu, lane: .parse).data
         let json: JSONObject = try JSONParser.JSONObjectWithData(data)
         
         let error: Int = try json.value(for: "error")
@@ -201,7 +200,7 @@ actor Douyu: SupportSiteProtocol {
             return info
         }
         
-		let data = try await AF.request(url).serializingData().value
+		let data = try await Net.get(url, site: .douyu, lane: .parse).data
 		let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 		
 		let sugs: [String] = try json.value(for: "sug")
@@ -231,8 +230,12 @@ actor Douyu: SupportSiteProtocol {
     func logout() async throws {
         // Invalidate the server-side session, then clear local and WebView douyu cookies.
         if let url = URL(string: "https://passport.douyu.com/sso/logout") {
-            _ = try? await AF.request(url, parameters: ["client_id": "1",
-                                                        "callback_url": "https://www.douyu.com/"]).serializingString().value
+            let request = NetRequest(url: url.absoluteString,
+                                     parameters: ["client_id": "1",
+                                                  "callback_url": "https://www.douyu.com/"],
+                                     site: .douyu,
+                                     cacheTTL: 0)
+            _ = try? await request.string
         }
         (HTTPCookieStorage.shared.cookies ?? []).forEach {
             if $0.domain.contains("douyu.com") {
@@ -263,8 +266,11 @@ actor Douyu: SupportSiteProtocol {
             
             let before = expires
             do {
-                _ = try await AF.request("https://passport.douyu.com/index/login?client_id=1")
-                    .serializingData().value
+                _ = try await Net.get(
+                    "https://passport.douyu.com/index/login?client_id=1",
+                    site: .douyu,
+                    cacheTTL: 0
+                ).data
                 let after = HTTPCookieStorage.shared.cookies(for: url)?
                     .first(where: { $0.name == "dy_auth" })?.expiresDate ?? before
                 Log("Douyu session renewed: \(before) -> \(after)")
@@ -335,7 +341,7 @@ struct DouyuInfo: Unmarshaling, LiveInfo {
     var avatar: String
     var isLiving = false
     var cover: String = ""
-    var site: SupportSites = .douyu
+    var site: Site = .douyu
     
     init(object: MarshaledObject) throws {
         title = try object.value(for: "room.room_name")

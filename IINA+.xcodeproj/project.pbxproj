@@ -50,6 +50,11 @@
 		01479CD3210AF5F40046AAAD /* DataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01479CD2210AF5F40046AAAD /* DataManager.swift */; };
 		01479CD5210AFACB0046AAAD /* AddBookmarkViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01479CD4210AFACB0046AAAD /* AddBookmarkViewController.swift */; };
 		01479CD7210B35480046AAAD /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01479CD6210B35480046AAAD /* MainMenu.swift */; };
+		014983893093BCA400495A52 /* NetPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014983883093BCA400495A52 /* NetPolicy.swift */; };
+		0149838B3093BCA900495A52 /* NetLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0149838A3093BCA900495A52 /* NetLimiter.swift */; };
+		0149838D3093BCAC00495A52 /* NetCoalescer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0149838C3093BCAC00495A52 /* NetCoalescer.swift */; };
+		0149838F3093BCB200495A52 /* Net.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0149838E3093BCB200495A52 /* Net.swift */; };
+		014983933094B82F00495A52 /* NetSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014983923094B82F00495A52 /* NetSession.swift */; };
 		014B447D210069FF00E7AA6A /* Bookmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014B447B210069FF00E7AA6A /* Bookmark.swift */; };
 		014B447E210069FF00E7AA6A /* BookmarkExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014B447C210069FF00E7AA6A /* BookmarkExtension.swift */; };
 		0155C3972CF481B9004A2042 /* DanmakuWebSocketHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0155C3952CF481B9004A2042 /* DanmakuWebSocketHandler.swift */; };
@@ -98,7 +103,7 @@
 		0195C0C22E47851E00E8BB36 /* BiliLoginSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0195C0C12E47851E00E8BB36 /* BiliLoginSheetView.swift */; };
 		0195C0C62E48E2FE00E8BB36 /* AboutPrefsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0195C0C52E48E2FE00E8BB36 /* AboutPrefsView.swift */; };
 		0196CB6421214B4200BCD29E /* AdvancedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0196CB6321214B4200BCD29E /* AdvancedViewController.swift */; };
-		0199489E2742852E00C71708 /* SupportSites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0199489D2742852E00C71708 /* SupportSites.swift */; };
+		0199489E2742852E00C71708 /* Site.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0199489D2742852E00C71708 /* Site.swift */; };
 		019948BF2743DF3600C71708 /* ObjMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019948BE2743DF3600C71708 /* ObjMenuItem.swift */; };
 		019F584F2AF1450800235BAE /* JSPlayerURLSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019F584E2AF1450800235BAE /* JSPlayerURLSchemeHandler.swift */; };
 		01AEC8AB20EDFD01001406E8 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01AEC8AA20EDFD01001406E8 /* AppDelegate.swift */; };
@@ -136,8 +141,6 @@
 		01C0809727BC074000E87A8C /* SDWebImage in Frameworks */ = {isa = PBXBuildFile; productRef = 01C0809627BC074000E87A8C /* SDWebImage */; };
 		01C0809A27BC079200E87A8C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 01C0809927BC079200E87A8C /* Sparkle */; };
 		01C248B52A623EC000C92639 /* IINAApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C248B42A623EC000C92639 /* IINAApp.swift */; };
-		01C248CA2CE480670074A76F /* TokenBucket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C248C92CE480670074A76F /* TokenBucket.swift */; };
-		01C248CD2CE480F30074A76F /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = 01C248CC2CE480F30074A76F /* DequeModule */; };
 		01C338B528E47B3F004CC0B8 /* MBGA.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C338B428E47B3F004CC0B8 /* MBGA.swift */; };
 		01C373592429F2C2006778D1 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 01C373582429F2C2006778D1 /* README.md */; };
 		01CF4C632E74227000CECD08 /* douyin.js in Resources */ = {isa = PBXBuildFile; fileRef = 01CF4C622E74227000CECD08 /* douyin.js */; };
@@ -250,6 +253,11 @@
 		01479CD2210AF5F40046AAAD /* DataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataManager.swift; sourceTree = "<group>"; };
 		01479CD4210AFACB0046AAAD /* AddBookmarkViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddBookmarkViewController.swift; sourceTree = "<group>"; };
 		01479CD6210B35480046AAAD /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
+		014983883093BCA400495A52 /* NetPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetPolicy.swift; sourceTree = "<group>"; };
+		0149838A3093BCA900495A52 /* NetLimiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetLimiter.swift; sourceTree = "<group>"; };
+		0149838C3093BCAC00495A52 /* NetCoalescer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetCoalescer.swift; sourceTree = "<group>"; };
+		0149838E3093BCB200495A52 /* Net.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Net.swift; sourceTree = "<group>"; };
+		014983923094B82F00495A52 /* NetSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetSession.swift; sourceTree = "<group>"; };
 		014B447B210069FF00E7AA6A /* Bookmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookmark.swift; sourceTree = "<group>"; };
 		014B447C210069FF00E7AA6A /* BookmarkExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkExtension.swift; sourceTree = "<group>"; };
 		0155C38F2CF481B9004A2042 /* DanmakuWS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanmakuWS.swift; sourceTree = "<group>"; };
@@ -302,7 +310,7 @@
 		0195C0C12E47851E00E8BB36 /* BiliLoginSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliLoginSheetView.swift; sourceTree = "<group>"; };
 		0195C0C52E48E2FE00E8BB36 /* AboutPrefsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutPrefsView.swift; sourceTree = "<group>"; };
 		0196CB6321214B4200BCD29E /* AdvancedViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedViewController.swift; sourceTree = "<group>"; };
-		0199489D2742852E00C71708 /* SupportSites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportSites.swift; sourceTree = "<group>"; };
+		0199489D2742852E00C71708 /* Site.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Site.swift; sourceTree = "<group>"; };
 		019948BE2743DF3600C71708 /* ObjMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjMenuItem.swift; sourceTree = "<group>"; };
 		019F584E2AF1450800235BAE /* JSPlayerURLSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSPlayerURLSchemeHandler.swift; sourceTree = "<group>"; };
 		01AEC8A720EDFD01001406E8 /* IINA+.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "IINA+.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -330,7 +338,6 @@
 		01C0807627BB5CFD00E87A8C /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Preferences.storyboard; sourceTree = "<group>"; };
 		01C248B42A623EC000C92639 /* IINAApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IINAApp.swift; sourceTree = "<group>"; };
 		01C248B62A62418E00C92639 /* iina-plugin-danmaku.iinaplgz */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iina-plugin-danmaku.iinaplgz"; sourceTree = "<group>"; };
-		01C248C92CE480670074A76F /* TokenBucket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBucket.swift; sourceTree = "<group>"; };
 		01C338B428E47B3F004CC0B8 /* MBGA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MBGA.swift; sourceTree = "<group>"; };
 		01C373582429F2C2006778D1 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = SOURCE_ROOT; };
 		01CF4C622E74227000CECD08 /* douyin.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = douyin.js; sourceTree = "<group>"; };
@@ -364,7 +371,6 @@
 				01C0809427BC06EC00E87A8C /* SwiftProtobuf in Frameworks */,
 				0117EF04302256CC005E988D /* HuyaKit in Frameworks */,
 				0139E67A2E535F150099FD1E /* Settings in Frameworks */,
-				01C248CD2CE480F30074A76F /* DequeModule in Frameworks */,
 				01E668D62CEA322F008C51E7 /* NIOWebSocket in Frameworks */,
 				01E668D42CEA322F008C51E7 /* NIOHTTP1 in Frameworks */,
 				01C0807C27BC00EA00E87A8C /* Alamofire in Frameworks */,
@@ -458,7 +464,6 @@
 		012601722119BA6D00C9C639 /* Utils */ = {
 			isa = PBXGroup;
 			children = (
-				01C248C92CE480670074A76F /* TokenBucket.swift */,
 				01BAD2AD2B13960600A64D55 /* Extensions */,
 				018F4F5F280D89BB0045B67C /* VideoDecoder */,
 				01B090A6281CFF1B00E305B7 /* Danmaku */,
@@ -473,6 +478,7 @@
 				01E40FEA22C304E800864118 /* ImageLoader.swift */,
 				016D772327B0CD4300358E2F /* WaitTimer.swift */,
 				01B881362C4128E900E44B97 /* BilibiliDynamicManger.swift */,
+				014983853093BC7D00495A52 /* Net */,
 			);
 			path = Utils;
 			sourceTree = "<group>";
@@ -500,6 +506,26 @@
 				013E85252E790ED00029621A /* NonePocketScrollView.swift */,
 			);
 			path = MainWindow;
+			sourceTree = "<group>";
+		};
+		014983853093BC7D00495A52 /* Net */ = {
+			isa = PBXGroup;
+			children = (
+				014983883093BCA400495A52 /* NetPolicy.swift */,
+				0149838A3093BCA900495A52 /* NetLimiter.swift */,
+				0149838C3093BCAC00495A52 /* NetCoalescer.swift */,
+				0149838E3093BCB200495A52 /* Net.swift */,
+				014983923094B82F00495A52 /* NetSession.swift */,
+			);
+			path = Net;
+			sourceTree = "<group>";
+		};
+		014983953094FF7500495A52 /* Site */ = {
+			isa = PBXGroup;
+			children = (
+				0199489D2742852E00C71708 /* Site.swift */,
+			);
+			path = Site;
 			sourceTree = "<group>";
 		};
 		014F53F726D9183F00B9E82A /* Frameworks */ = {
@@ -570,7 +596,6 @@
 			children = (
 				013CE8DF21854813000271FB /* VideoDecoder.swift */,
 				015C19DB218B0D4F003B2F3A /* VideoGetStructs.swift */,
-				0199489D2742852E00C71708 /* SupportSites.swift */,
 				018F4F692812D95C0045B67C /* CC163.swift */,
 				01892C7727C0CDA400494AFD /* DouYin.swift */,
 				0120FDBE2C725E9800526079 /* DouyinCookiesManager.swift */,
@@ -634,6 +659,7 @@
 				010F0F1220FE1DD100F33553 /* Preferences.swift */,
 				01AEC8B320EDFD02001406E8 /* Info.plist */,
 				01F6C4F2213396B20009672A /* iina+-Bridging-Header.h */,
+				014983953094FF7500495A52 /* Site */,
 			);
 			path = "IINA+";
 			sourceTree = "<group>";
@@ -759,7 +785,6 @@
 				01C0809327BC06EC00E87A8C /* SwiftProtobuf */,
 				01C0809627BC074000E87A8C /* SDWebImage */,
 				01C0809927BC079200E87A8C /* Sparkle */,
-				01C248CC2CE480F30074A76F /* DequeModule */,
 				01E668CF2CEA322F008C51E7 /* NIOCore */,
 				01E668D12CEA322F008C51E7 /* NIOFoundationCompat */,
 				01E668D32CEA322F008C51E7 /* NIOHTTP1 */,
@@ -820,7 +845,6 @@
 				01C0809527BC074000E87A8C /* XCRemoteSwiftPackageReference "SDWebImage" */,
 				01C0809827BC079200E87A8C /* XCRemoteSwiftPackageReference "Sparkle" */,
 				010CE8C72A911010002FA130 /* XCRemoteSwiftPackageReference "SwiftBrotli" */,
-				01C248CB2CE480F30074A76F /* XCRemoteSwiftPackageReference "swift-collections" */,
 				01E668CE2CEA322F008C51E7 /* XCRemoteSwiftPackageReference "swift-nio" */,
 				0139E6782E535F150099FD1E /* XCRemoteSwiftPackageReference "Settings" */,
 				01B86E192E5598CD0099C320 /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */,
@@ -914,6 +938,9 @@
 				014327BA22AF5BED00651064 /* OpenFilesViewController.swift in Sources */,
 				015F06A12DCDCE3A00501A03 /* LocalizedText.swift in Sources */,
 				016792EE212C421F003517A7 /* SelectVideoCollectionViewItemView.swift in Sources */,
+				014983893093BCA400495A52 /* NetPolicy.swift in Sources */,
+				0149838B3093BCA900495A52 /* NetLimiter.swift in Sources */,
+				0149838F3093BCB200495A52 /* Net.swift in Sources */,
 				0189534F27A138310011BAAC /* JSPlayerViewController.swift in Sources */,
 				015F069F2DCDC0DA00501A03 /* GeneralPrefsView.swift in Sources */,
 				01AEC8C920F1081C001406E8 /* Identifiers.swift in Sources */,
@@ -922,7 +949,7 @@
 				013598982CEC95AE00B3EFC0 /* Bilibili.swift in Sources */,
 				010BEA6C2C4FE2C60061E1DC /* BilibiliDash.swift in Sources */,
 				0196CB6421214B4200BCD29E /* AdvancedViewController.swift in Sources */,
-				0199489E2742852E00C71708 /* SupportSites.swift in Sources */,
+				0199489E2742852E00C71708 /* Site.swift in Sources */,
 				01AEC8AD20EDFD01001406E8 /* MainViewController.swift in Sources */,
 				0155C3972CF481B9004A2042 /* DanmakuWebSocketHandler.swift in Sources */,
 				0155C3982CF481B9004A2042 /* DanmakuWS.swift in Sources */,
@@ -934,7 +961,6 @@
 				0182F5DD295F108D00DB8BDD /* DouYinResponse.pb.swift in Sources */,
 				01260178211ABD3B00C9C639 /* VideoViewsFormatter.swift in Sources */,
 				016A71F32A91C50F007B4CA3 /* BiliLiveDMv2.pb.swift in Sources */,
-				01C248CA2CE480670074A76F /* TokenBucket.swift in Sources */,
 				0195C0C22E47851E00E8BB36 /* BiliLoginSheetView.swift in Sources */,
 				A1B2C3D4E5F600000000000031 /* LoginWebView.swift in Sources */,
 				A1B2C3D4E5F600000000000033 /* DouyuLoginSheetView.swift in Sources */,
@@ -952,6 +978,7 @@
 				01F46CA12102EF4600FE9DAD /* GereralViewController.swift in Sources */,
 				015C19DC218B0D4F003B2F3A /* VideoGetStructs.swift in Sources */,
 				013CE8DE2184459E000271FB /* Danmaku.swift in Sources */,
+				014983933094B82F00495A52 /* NetSession.swift in Sources */,
 				0195C0BE2E476C3D00E8BB36 /* Color+NSColor.swift in Sources */,
 				013598962CEC8EC400B3EFC0 /* BiliBangumi.swift in Sources */,
 				0101012B211DCE1C002F0F7F /* SidebarTableCellView.swift in Sources */,
@@ -987,6 +1014,7 @@
 				0102924627ACF8AC00CB74B5 /* ControllersVisualEffectView.swift in Sources */,
 				0106179D2AF34EFF005C7877 /* JSPlayerURL.swift in Sources */,
 				01D482BB2CAF978C00F636EE /* CharacterSetExtension.swift in Sources */,
+				0149838D3093BCAC00495A52 /* NetCoalescer.swift in Sources */,
 				01010137211EFA75002F0F7F /* SuggestionsTableView.swift in Sources */,
 				016D772427B0CD4300358E2F /* WaitTimer.swift in Sources */,
 				01E6A09C211AD62800C6EF98 /* VideoDurationFormatter.swift in Sources */,
@@ -1182,7 +1210,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
-				MARKETING_VERSION = 0.8.34;
+				MARKETING_VERSION = 0.8.35;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.xjbeta.iina-plus";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1210,7 +1238,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
-				MARKETING_VERSION = 0.8.34;
+				MARKETING_VERSION = 0.8.35;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.xjbeta.iina-plus";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1340,14 +1368,6 @@
 				minimumVersion = 2.0.0;
 			};
 		};
-		01C248CB2CE480F30074A76F /* XCRemoteSwiftPackageReference "swift-collections" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/swift-collections.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.1.4;
-			};
-		};
 		01E668CE2CEA322F008C51E7 /* XCRemoteSwiftPackageReference "swift-nio" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/apple/swift-nio.git";
@@ -1412,11 +1432,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 01C0809827BC079200E87A8C /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
-		};
-		01C248CC2CE480F30074A76F /* DequeModule */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 01C248CB2CE480F30074A76F /* XCRemoteSwiftPackageReference "swift-collections" */;
-			productName = DequeModule;
 		};
 		01E668CF2CEA322F008C51E7 /* NIOCore */ = {
 			isa = XCSwiftPackageProductDependency;

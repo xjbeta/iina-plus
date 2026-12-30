@@ -15,8 +15,8 @@ import SDWebImage
 //@objc(Bookmark)
 public class Bookmark: NSManagedObject {
 
-    var site: SupportSites {
-        SupportSites(url: url)
+    var site: Site {
+        Site(url: url)
     }
     
     @objc dynamic var image: NSImage?

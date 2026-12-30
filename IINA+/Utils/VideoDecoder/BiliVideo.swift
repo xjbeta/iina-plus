@@ -13,12 +13,12 @@ import Marshal
 actor BiliVideo: SupportSiteProtocol {
     
 	func liveInfo(_ url: String) async throws -> any LiveInfo {
-		let isBangumi = SupportSites(url: url) == .bangumi
+		let isBangumi = Site(url: url) == .bangumi
 		
 		if isBangumi {
             return try await Bilibili.shared.bangumi.liveInfo(url)
 		} else {
-			let data = try await getBilibiliHTMLDatas(url)
+			let data = try await getBilibiliHTMLDatas(url, lane: .status)
 			
 			let initialStateJson: JSONObject = try JSONParser.JSONObjectWithData(data.initialStateData)
 			
@@ -35,7 +35,7 @@ actor BiliVideo: SupportSiteProtocol {
 	
 	func decodeUrl(_ url: String) async throws -> YouGetJSON {
 		var re: YouGetJSON!
-		if SupportSites(url: url) == .bangumi {
+		if Site(url: url) == .bangumi {
             re = try await Bilibili.shared.bangumi.decodeUrl(url)
 		} else {
 			re = try await getBilibili(url)
@@ -97,12 +97,12 @@ actor BiliVideo: SupportSiteProtocol {
 		}
     }
     
-    func getBilibiliDesktopHTMLDatas(_ url: String) async throws -> (playInfoData: Data, initialStateData: Data) {
+    func getBilibiliDesktopHTMLDatas(_ url: String, lane: NetLane = .parse) async throws -> (playInfoData: Data, initialStateData: Data) {
         let headers = HTTPHeaders(["Referer": "https://www.bilibili.com/",
                                    "User-Agent": Bilibili.shared.bilibiliUA])
 
-        let response = try await AF.request(url, headers: headers).serializingString(automaticallyCancelling: true).response
-        let re = response.value ?? ""
+        let response = try await Net.get(url, site: .bilibili, lane: lane, cacheTTL: 0, headers: headers).response
+        let re = response.string
         
         let playinfoStrig = {
             var s = re.subString(from: "window.__playinfo__=", to: "</script>")
@@ -119,15 +119,15 @@ actor BiliVideo: SupportSiteProtocol {
 		return (playInfoData, initialStateData)
     }
     
-    func getBilibiliHTMLDatas(_ url: String) async throws -> (playInfoData: Data, initialStateData: Data) {
+    func getBilibiliHTMLDatas(_ url: String, lane: NetLane = .parse) async throws -> (playInfoData: Data, initialStateData: Data) {
         let mobileUa = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
         let mobileHeaders = HTTPHeaders([
             "Referer": "https://m.bilibili.com/",
             "User-Agent": mobileUa
         ])
         
-        let mobileResponse = try await AF.request(url, headers: mobileHeaders).serializingString(automaticallyCancelling: true).response
-        let mobileHtml = mobileResponse.value ?? ""
+        let mobileResponse = try await Net.get(url, site: .bilibili, lane: lane, cacheTTL: 0, headers: mobileHeaders).response
+        let mobileHtml = mobileResponse.string
         
         let mobilePlayinfoStr = mobileHtml.subString(from: "window.__playinfo__=", to: "</script>")
         let mobileInitialStateStr = mobileHtml.subString(from: "window.__INITIAL_STATE__=", to: ";(function()")
@@ -149,7 +149,7 @@ actor BiliVideo: SupportSiteProtocol {
             return (mobilePlayInfoData, mobileInitialStateData)
         }
         
-        return try await getBilibiliDesktopHTMLDatas(url)
+        return try await getBilibiliDesktopHTMLDatas(url, lane: lane)
     }
     
     func decodeBilibiliDatas(_ url: String,
@@ -260,16 +260,16 @@ actor BiliVideo: SupportSiteProtocol {
 			throw VideoGetError.cantFindIdForDM
         }
         
-        var r: DataRequest
+        var urlString: String
         if aid != -1 {
-            r = AF.request("https://api.bilibili.com/x/web-interface/view?aid=\(aid)")
+            urlString = "https://api.bilibili.com/x/web-interface/view?aid=\(aid)"
         } else if bvid != "" {
-            r = AF.request("https://api.bilibili.com/x/web-interface/view?bvid=\(bvid)")
+            urlString = "https://api.bilibili.com/x/web-interface/view?bvid=\(bvid)"
         } else {
 			throw VideoGetError.cantFindIdForDM
         }
 		
-		let data = try await r.serializingData().value
+		let data = try await Net.get(urlString, site: .bilibili).data
 		let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 		
 		if let sectionsJSON: [JSONObject] = try? json.value(for: "data.ugc_season.sections") {

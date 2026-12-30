@@ -15,7 +15,6 @@ class DataManager: NSObject {
 	
     let sortDescriptors = [NSSortDescriptor(key: #keyPath(Bookmark.order), ascending: true)]
     
-    private let tokenBucket = TokenBucket(tokens: 1)
     private var bookmarkReloadDate = [NSManagedObjectID: TimeInterval]()
     private var updatingBookmarks = Set<NSManagedObjectID>()
     
@@ -31,13 +30,10 @@ class DataManager: NSObject {
     
     func reloadAllBookmark() {
         Task { @MainActor in
-            await withTaskGroup(of: Void.self) { group in
-                for i in requestData() {
-                    let id = i.objectID
-                    group.addTask {
-                        await self.reloadBookmark(id)
-                    }
-                }
+            // Bookmark requests queue on the per-site limiter anyway; bounding
+            // the task count keeps the queue short and the logs readable.
+            _ = try? await withBoundedTaskGroup(requestData().map(\.objectID), limit: 16) { id in
+                await self.reloadBookmark(id)
             }
         }
     }
@@ -48,7 +44,7 @@ class DataManager: NSObject {
         defer { updatingBookmarks.remove(id) }
         
         guard let obj = try? context.existingObject(with: id) as? Bookmark else { return }
-        let site = SupportSites(url: obj.url)
+        let site = Site(url: obj.url)
         if site == .unsupported {
             obj.state = LiveState.none.raw
             save()
@@ -57,24 +53,12 @@ class DataManager: NSObject {
         
         let refreshInterval: CGFloat = [.bangumi, .bilibili, .unsupported].contains(site) ? 300 : 20
         
-        let rt = await tokenBucket.withToken {
-            // Inited
-            if let ti = await bookmarkReloadDate[id] {
-                // Updating
-                if ti == -1 {
-                    return 1
-                }
-                
-                if Date(timeIntervalSince1970: ti).secondsSinceNow < refreshInterval {
-                    return 1
-                }
-            }
-            return 0
-        }
-        
-        if rt == 1 {
+        // Interval check and date update both happen on MainActor; no extra token needed.
+        if let ti = bookmarkReloadDate[id],
+           Date(timeIntervalSince1970: ti).secondsSinceNow < refreshInterval {
             return
         }
+        defer { bookmarkReloadDate[id] = Date().timeIntervalSince1970 }
         
         do {
             let info = try await Processes.shared.videoDecoder.liveInfo(obj.url)
@@ -84,10 +68,6 @@ class DataManager: NSObject {
         }
 
         save()
-        
-        await tokenBucket.withToken { @MainActor in
-            bookmarkReloadDate[id] = Date().timeIntervalSince1970
-        }
     }
     
     func addBookmark(_ str: String) {

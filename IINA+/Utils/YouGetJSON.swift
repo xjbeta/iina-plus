@@ -53,6 +53,35 @@ enum IINAUrlType: String {
     case normal, danmaku, plugin, none
 }
 
+/// Holds the danmaku plugin payload until the plugin asks for it.
+///
+/// The `iina://open` URL only carries a random id, so the payload can be
+/// arbitrarily large and never appears in the URL, in mpv options, or in the
+/// media request. Entries expire after `ttl` so a failed open cannot pile up.
+actor DanmakuArgsStore {
+    static let shared = DanmakuArgsStore()
+
+    private var payloads: [String: (payload: String, storedAt: Date)] = [:]
+    private let ttl: TimeInterval = 600
+
+    private init() {}
+
+    func store(_ payload: String, id: String) {
+        purgeExpired()
+        payloads[id] = (payload, Date())
+    }
+
+    func payload(id: String) -> String? {
+        purgeExpired()
+        return payloads[id]?.payload
+    }
+
+    private func purgeExpired() {
+        let cutoff = Date().addingTimeInterval(-ttl)
+        payloads = payloads.filter { $0.value.storedAt > cutoff }
+    }
+}
+
 struct YouGetJSON: Unmarshaling, Codable {
     var rawUrl: String = ""
     
@@ -80,22 +109,7 @@ struct YouGetJSON: Unmarshaling, Codable {
         }
     }
 
-    var site: SupportSites = .unsupported
-	
-	var mpvDashOptions: [String] {
-		var args = mpvOptions
-		switch site {
-		case .bilibili, .bangumi:
-			args.removeAll {
-				$0.starts(with: MPVOption.ProgramBehavior.ytdl)
-				|| $0.starts(with: MPVOption.Audio.audioFile)
-			}
-			args.append("\(MPVOption.ProgramBehavior.ytdl)=yes")
-		default:
-			break
-		}
-		return args
-	}
+    var site: Site = .unsupported
     
     var mpvOptions: [String] {
 		// Fix title
@@ -144,17 +158,17 @@ struct YouGetJSON: Unmarshaling, Codable {
     init(rawUrl: String) {
         streams = [:]
         self.rawUrl = rawUrl
-        self.site = SupportSites(url: rawUrl)
+        self.site = Site(url: rawUrl)
     }
     
     init(url: String) {
         streams = ["url": Stream(url: url)]
     }
     
-    func iinaURLScheme(_ key: String, type: IINAUrlType) -> String? {
+    func iinaURLScheme(_ key: String, type: IINAUrlType) async -> String? {
         switch type {
 		case .plugin:
-			return iinaPluginUrl(key)
+			return await iinaPluginUrl(key)
 		case .normal:
 			return iinaDefaultUrl(key)
         case .danmaku:
@@ -190,17 +204,20 @@ struct YouGetJSON: Unmarshaling, Codable {
         return u + base64Str
     }
     
-	func iinaPluginUrl(_ key: String) -> String? {
+	func iinaPluginUrl(_ key: String) async -> String? {
 		guard let argsStr = iinaPlusArgsString(key) else {
 			return nil
 		}
+		// The URL only carries a random id. The plugin fetches the payload from
+		// the local `/init` endpoint, so the URL stays short and the payload
+		// never rides on the media request or appears in IINA's URL log.
+		await DanmakuArgsStore.shared.store(argsStr, id: uuid)
 		
 		let u = "iina://open?"
         let port = Preferences.shared.dmPort
 		var args = [
 			"new_window=1",
-			"url=http://127.0.0.1:\(port)/video.mp4?",
-            "mpv_\(MPVOption.Network.referrer)=\(argsStr)"
+			"url=http://127.0.0.1:\(port)/video.mp4?id=\(uuid)"
 		]
 		args = args.compactMap { kvs -> String? in
 			let kv = kvs.split(separator: "=", maxSplits: 1).map(String.init)
@@ -213,20 +230,18 @@ struct YouGetJSON: Unmarshaling, Codable {
 			return "\(k)=\(v)"
 		}
         
-        guard args.count == 3 else { return nil }
-        args[1] = args[1] + String(args[2].suffix(25))
-        
+        guard args.count == 2 else { return nil }
 		return u + args.joined(separator: "&")
 	}
 	
     func iinaDefaultUrl(_ key: String) -> String? {
-        guard let url = videoUrl(key, forDash: true),
+        guard let url = videoUrl(key),
 			  let argsStr = iinaPlusArgsString(key) else {
             return nil
         }
         
         let u = "iina://open?"
-		let opts = url.contains(".mpd") ? mpvDashOptions : mpvOptions
+		let opts = mpvOptions
         var args = opts.map {
             "mpv_" + $0
         }
@@ -247,10 +262,8 @@ struct YouGetJSON: Unmarshaling, Codable {
         return u + args.joined(separator: "&")
     }
     
-	func videoUrl(_ key: String, forDash: Bool = false) -> String? {
+	func videoUrl(_ key: String) -> String? {
         switch site {
-		case .bilibili where forDash, .bangumi where forDash:
-			return streams[key]?.dashUrl
         case .bilibili, .bangumi, .biliLive:
             return streams[key]?.url
         case .huya:
@@ -416,9 +429,6 @@ struct Stream: Unmarshaling, Codable {
     var videoProfile: String?
     var size: Int64?
     var src: [String] = []
-	
-	var dashContent: String?
-	var dashUrl: String?
 	
     init(object: MarshaledObject) throws {
         let srcArray: [String]? = try? object.value(for: "src")

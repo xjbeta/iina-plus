@@ -43,7 +43,15 @@ class DouyinCookiesManager: NSObject {
         return context
     }()
     
-    func request(_ url: String, headers: HTTPHeaders = .init(), cookies: [String: String]? = nil) async throws -> DataRequest {
+    /// Builds the signed request; the caller hands it to `Net`.
+    ///
+    /// Douyin's WAF returns a parseable body even for 4xx, so checkStatus stays
+    /// false and the caller retries on parse failure rather than the limiter
+    /// rejecting it.
+    func request(_ url: String,
+                 headers: HTTPHeaders = .init(),
+                 cookies: [String: String]? = nil,
+                 lane: NetLane = .status) async throws -> NetRequest {
         var cookies = cookies ?? [:]
         if cookies["ttwid"] == nil {
             cookies = try await self.cookies()
@@ -67,7 +75,12 @@ class DouyinCookiesManager: NSObject {
         headers.add(name: "User-Agent", value: douyinUA)
         headers.add(name: "Cookie", value: "ttwid=\(ttwid)")
         
-        return AF.request(u, headers: headers)
+        return NetRequest(url: u,
+                          headers: headers,
+                          site: .douyin,
+                          lane: lane,
+                          cacheTTL: 0,
+                          checkStatus: false)
     }
     
     func cookies() async throws -> [String: String] {
@@ -140,18 +153,17 @@ class DouyinCookiesManager: NSObject {
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         ])
         
-        let res = await AF.request(
-            emptyRoomURL,
-            headers: headers,
-            requestModifier: { $0.timeoutInterval = 20 }
-        ).serializingData().response
-        
-        guard let http = res.response else {
+        let res = try await Net.send(NetRequest(url: emptyRoomURL.absoluteString,
+                                               headers: headers,
+                                               site: .douyin,
+                                               cacheTTL: 0,
+                                               checkStatus: false,
+                                               timeout: 20))
+        // No response headers means no Set-Cookie.
+        guard !res.headers.isEmpty else {
             throw CookiesError.timeout
         }
-        guard let all = http.allHeaderFields as? [String: String] else {
-            throw CookiesError.unknown
-        }
+        let all = res.headers.dictionary
         
         let setCookies = HTTPCookie.cookies(withResponseHeaderFields: all, for: emptyRoomURL)
         guard let ttwid = setCookies.first(where: { $0.name == "ttwid" })?.value else {
@@ -165,7 +177,8 @@ class DouyinCookiesManager: NSObject {
         let u = "https://live.douyin.com/webcast/room/web/enter/?aid=6383&web_rid=1"
         
         do {
-            let data = try await self.request(u, cookies: cookies).serializingData().value
+            let request = try await self.request(u, cookies: cookies)
+            let data = try await request.data
             let jsonObj: JSONObject = try JSONParser.JSONObjectWithData(data)
             let statusCode: Int = (try? jsonObj.value(for: "status_code")) ?? 0
             guard statusCode == 0 else {

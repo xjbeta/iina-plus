@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 import Marshal
 import Gzip
 import JavaScriptCore
@@ -26,7 +25,7 @@ protocol DanmakuSubDelegate {
 @MainActor
 class Danmaku: NSObject {
     var socket: WebSocketClient? = nil
-    var liveSite: SupportSites = .unsupported
+    var liveSite: Site = .unsupported
     var url = ""
     var id = ""
     var delegate: DanmakuDelegate?
@@ -154,7 +153,7 @@ class Danmaku: NSObject {
             await initDouYuSocket(info.roomId)
 			
         case .huya:
-			let str = try await AF.request(url.absoluteString).serializingString().value
+			let str = try await Net.get(url.absoluteString, site: .huya).string
 			let js = str.subString(from: "var TT_ROOM_DATA = ", to: "};")
 			let roomData = (js + "}").data(using: .utf8) ?? Data()
 			let roomInfo: JSONObject = try JSONParser.JSONObjectWithData(roomData)

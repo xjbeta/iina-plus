@@ -107,7 +107,7 @@ final class Processes: NSObject, Sendable {
 		let type = await iina.archiveType
 		let buildVersion = await iina.buildVersion
         
-		let urlScheme = json.iinaURLScheme(key, type: type)
+		let urlScheme = await json.iinaURLScheme(key, type: type)
 		
         switch Preferences.shared.livePlayer {
         case .iina where type == .plugin:
@@ -127,7 +127,7 @@ final class Processes: NSObject, Sendable {
         case .iina where type == .normal && buildVersion >= 56:
 			// IINA Official with cli
 			// iinc-cli build 56
-            try await openWithProcess(json.videoUrl(key, forDash: true), args: json.mpvOptions, uuid: json.uuid)
+            try await openWithProcess(json.videoUrl(key), args: json.mpvOptions, uuid: json.uuid)
         case .mpv:
             try await openWithProcess(json.videoUrl(key), args: json.mpvOptions, uuid: json.uuid)
         default:

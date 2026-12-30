@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 import Marshal
 
 actor BiliLive: SupportSiteProtocol {
@@ -29,7 +28,7 @@ actor BiliLive: SupportSiteProtocol {
 	func decodeUrl(_ url: String) async throws -> YouGetJSON {
 		var re = YouGetJSON(rawUrl: url)
 		
-		let info = try await getBiliLiveRoomId(url)
+		let info = try await getBiliLiveRoomId(url, lane: .parse)
 		re.title = info.title
 		re.id = info.roomId
 		
@@ -74,10 +73,10 @@ actor BiliLive: SupportSiteProtocol {
 		return results()
 	}
     
-    func getBiliLiveRoomId(_ url: String) async throws -> BiliLiveInfo {
+    func getBiliLiveRoomId(_ url: String, lane: NetLane = .status) async throws -> BiliLiveInfo {
 		let u = "https://api.live.bilibili.com/room/v1/Room/get_info?room_id=\(url.lastPathComponent)"
 		
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .biliLive, lane: lane).data
 		let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 		let longID: Int = try json.value(for: "data.room_id")
 
@@ -89,10 +88,10 @@ actor BiliLive: SupportSiteProtocol {
 		return info
     }
     
-	func getBiliUserInfo(_ roomId: Int) async throws -> BiliLiveInfo {
+	func getBiliUserInfo(_ roomId: Int, lane: NetLane = .status) async throws -> BiliLiveInfo {
 		let u = "https://api.live.bilibili.com/live_user/v1/UserInfo/get_anchor_in_room?roomid=\(roomId)"
 		
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .biliLive, lane: lane).data
 		let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 		
 		var info = BiliLiveInfo()
@@ -111,7 +110,7 @@ actor BiliLive: SupportSiteProtocol {
         case .playUrl:
             let u = "https://api.live.bilibili.com/room/v1/Room/playUrl?cid=\(roomID)&qn=\(quality)&platform=web"
             
-			let data = try await AF.request(u).serializingData().value
+			let data = try await Net.get(u, site: .biliLive, lane: .parse).data
 			let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 			
 			let playUrl: BiliLiveOldPlayUrl = try BiliLiveOldPlayUrl(object: json)
@@ -120,7 +119,7 @@ actor BiliLive: SupportSiteProtocol {
 			// 4K dolby
             let u = "https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=\(roomID)&protocol=0,1&format=0,1,2&codec=0,1&qn=\(quality)&platform=web&ptype=8&dolby=5"
 
-			let data = try await AF.request(u).serializingData().value
+			let data = try await Net.get(u, site: .biliLive, lane: .parse).data
 			let json: JSONObject = try JSONParser.JSONObjectWithData(data)
 			
 			if try json.value(for: "data.encrypted") == true,
@@ -133,7 +132,7 @@ actor BiliLive: SupportSiteProtocol {
         case .html:
             let u = "https://live.bilibili.com/\(roomID)"
 			
-			let string = try await AF.request(u).serializingString().value
+			let string = try await Net.get(u, site: .biliLive, lane: .parse).string
 			let s = string.subString(from: "<script>window.__NEPTUNE_IS_MY_WAIFU__=", to: "</script>")
 			let data = s.data(using: .utf8) ?? Data()
 			
@@ -146,7 +145,7 @@ actor BiliLive: SupportSiteProtocol {
     func getRoomList(_ url: String) async throws -> (String, [VideoTreeNode]) {
         var re = [VideoTreeNode]()
 		
-		let string = try await AF.request(url).serializingString().value
+		let string = try await Net.get(url, site: .biliLive).string
 		
 		let initSelectors: [VideoTreeNode] = {
 			let s = string.subString(from: "window.__initialState = ", to: ";\n")
@@ -200,7 +199,7 @@ actor BiliLive: SupportSiteProtocol {
 		return ("", re)
     }
     
-    func liveInfos(_ roomIds: [Int]) async throws -> Data {
+    func liveInfos(_ roomIds: [Int], lane: NetLane = .status) async throws -> Data {
         let s = roomIds.filter {
             $0 > 0
         }.map {
@@ -210,7 +209,7 @@ actor BiliLive: SupportSiteProtocol {
         guard s.count > 0 else { return Data() }
         
         let u = "https://api.live.bilibili.com/xlive/web-room/v1/index/getRoomBaseInfo?\(s)&req_biz=web_room_componet"
-		return try await AF.request(u).serializingData().value
+		return try await Net.get(u, site: .biliLive, lane: lane).data
     }
 	
 	private func findAllRoomIds(_ str: String) -> [String] {
@@ -238,7 +237,7 @@ struct BiliLiveInfo: Unmarshaling, LiveInfo {
     var roomId: Int = -1
     var cover: String = ""
     
-    var site: SupportSites = .biliLive
+    var site: Site = .biliLive
     
     init() {
     }

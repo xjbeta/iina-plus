@@ -15,8 +15,6 @@ import NIOHTTP1
 @MainActor
 class HttpServer: NSObject {
     
-	private var dash = [String: String]()
-	
     private var danmukuObservers: [NSObjectProtocol] = []
     
     private var httpFilesURL: URL?
@@ -37,14 +35,6 @@ class HttpServer: NSObject {
         }
         
         
-		
-//		server.get["/dash/**"] = { request -> HttpResponse in
-//			let id = request.path.subString(from: "/dash/", to: ".mpd")
-//			guard let content = self.dash[id]?.data(using: .utf8) else { return .badRequest(.none) }
-//			
-//			return .ok(.data(content))
-//		}
-        
         
 //
 //        
@@ -63,7 +53,7 @@ class HttpServer: NSObject {
          return .badRequest(nil)
          }
          
-         let site = SupportSites(url: url)
+         let site = Site(url: url)
          
          switch site {
          case .bilibili, .bangumi:
@@ -159,19 +149,6 @@ class HttpServer: NSObject {
     
 
 	
-	@MainActor
-	func registerDash(_ bvid: String, content: String) -> String {
-//		guard let address = server.listenAddressIPv4,
-//				let port = try? server.port() else {
-//			assert(false, "HttpServer can't register dash.")
-//			return ""
-//		}
-//		
-//		self.dash[bvid] = content
-//		return "http://\(address):\(port)/dash/\(bvid).mpd"
-        
-        return ""
-	}
 }
 
 

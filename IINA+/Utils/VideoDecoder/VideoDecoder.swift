@@ -7,7 +7,6 @@
 //
 
 import Cocoa
-import Alamofire
 import Marshal
 import CommonCrypto
 import JavaScriptCore
@@ -20,12 +19,10 @@ actor VideoDecoder {
     lazy var cc163 = CC163()
     let bilibili = Bilibili.shared
     lazy var qieTV = QieTV()
-	
-	let enableDash = false
     
     
     func bilibiliUrlFormatter(_ url: String) async throws -> String {
-        let site = SupportSites(url: url)
+        let site = Site(url: url)
         
         switch site {
         case .bilibili, .bangumi:
@@ -36,8 +33,8 @@ actor VideoDecoder {
             }
             return BilibiliUrl(url: url)!.fUrl
         case .b23:
-			let res = await AF.request(url).serializingData().response
-			guard let url = res.response?.url?.absoluteString,
+			let res = try await Net.get(url, site: .bilibili, cacheTTL: 0).response
+			guard let url = res.url?.absoluteString,
 					let u = BilibiliUrl(url: url)?.fUrl else {
 				throw VideoGetError.invalidLink
 			}
@@ -48,7 +45,7 @@ actor VideoDecoder {
     }
     
     func decodeUrl(_ url: String) async throws -> YouGetJSON {
-        switch SupportSites(url: url) {
+        switch Site(url: url) {
         case .biliLive:
 			try await bilibili.live.decodeUrl(url)
         case .douyu:
@@ -69,7 +66,7 @@ actor VideoDecoder {
     }
     
     func liveInfo(_ url: String, _ checkSupport: Bool = true) async throws -> LiveInfo {
-        let site = SupportSites(url: url)
+        let site = Site(url: url)
         switch site {
         case .biliLive:
 			return try await bilibili.live.liveInfo(url)
@@ -124,25 +121,13 @@ actor VideoDecoder {
 		
 		switch json.site {
 		case .bilibili, .bangumi:
-			func registerDash(_ json: YouGetJSON) async -> YouGetJSON {
-				guard enableDash,
-					  let stream = json.streams[key],
-					  let content = stream.dashContent else {
-					return json
-				}
-				var json = json
-				json.streams[key]?.dashUrl = await Processes.shared.httpServer.registerDash(json.bvid, content: content)
+			guard let stream = json.streams[key],
+				  stream.url == "" else {
 				return json
 			}
 			
-			guard let stream = json.streams[key],
-				  stream.url == "" else {
-				return await registerDash(json)
-			}
-			
 			let qn = stream.quality
-            let json = try await Bilibili.shared.bilibiliPlayUrl(yougetJson: json, json.site == .bangumi, qn)
-			return await registerDash(json)
+			return try await Bilibili.shared.bilibiliPlayUrl(yougetJson: json, json.site == .bangumi, qn)
 		case .biliLive:
 			guard let stream = json.streams[key],
 				  stream.quality != -1 else {
@@ -209,7 +194,11 @@ extension VideoDecoder {
     
     // MARK: - Bilibili Danmaku
     func downloadDMFile(_ cid: Int, id: String) async throws {
-		let data = try await AF.request("https://comment.bilibili.com/\(cid).xml").serializingData().value
+		let data = try await Net.get(
+			"https://comment.bilibili.com/\(cid).xml",
+			site: .bilibili,
+			cacheTTL: 0
+		).data
 		VideoDecoder.saveDMFile(data, with: id)
     }
     
@@ -221,27 +210,14 @@ extension VideoDecoder {
         let c = Int(ceil(Double(length) / 360))
         let s = c > 1 ? Array(1...c) : [1]
         
-        print("downloadDMFileV2", c)
-        
         guard c < 1500 else {
             return
         }
 		
-		let dms = try await withThrowingTaskGroup(of: [DanmakuElem].self) { group in
-			for i in s {
-				group.addTask {
-					try await self.getDanmakuContent(cid: cid, index: i)
-				}
-			}
-			
-			var re = [DanmakuElem]()
-			
-			for try await e in group {
-				re.append(contentsOf: e)
-			}
-			
-			return re
-		}
+		// Cap what is in flight, or long videos fire a thousand tasks at once.
+		let dms = try await withBoundedTaskGroup(s, limit: 4) { i in
+			try await self.getDanmakuContent(cid: cid, index: i)
+		}.flatMap { $0 }
 		
 		let element = try XMLElement(xmlString: #"<?xml version="1.0" encoding="UTF-8"?><i><chatserver>chat.bilibili.tv</chatserver><chatid>170102</chatid></i>"#)
 		
@@ -305,7 +281,7 @@ extension VideoDecoder {
     func getDanmakuContent(cid: Int, index: Int) async throws -> [DanmakuElem] {
 		let u = "https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=\(cid)&segment_index=\(index)"
 		
-		let data = try await AF.request(u).serializingData().value
+		let data = try await Net.get(u, site: .bilibili, cacheTTL: 0).data
 		return try DmSegMobileReply(serializedBytes: data).elems
     }
 }
